@@ -297,7 +297,7 @@ class MainActivity : Activity() {
 
 // ---------- Jeu ----------
 
-enum class Screen { TITLE, CREATE, HUB, STAGE_SELECT, RHYTHM, RESULT, WARDROBE, CARDS, QUESTS, JUKEBOX, HELP }
+enum class Screen { TITLE, CREATE, HUB, STAGE_SELECT, RHYTHM, RESULT, WARDROBE, CARDS, QUESTS, JUKEBOX, HELP, MINIGAMES, MINI_PLAY }
 
 data class Btn(val id: String, val r: RectF)
 data class RNote(val time: Double, val lane: Int, var judged: Boolean = false, var hit: Boolean = false)
@@ -340,6 +340,19 @@ class GameView(ctx: Context) : View(ctx) {
     private var pressedId: String? = null
     private var pressedAt = 0L
     private var resetOnStart = false
+    // Mini-jeux
+    private var miniPlays = 0; private var miniWins = 0
+    private var bestMini = IntArray(8)
+    private var miniIdx = 0; private var miniScore = 0; private var miniRound = 0
+    private var miniDone = false; private var miniMessage = ""
+    private var miniStart = 0L; private var miniTarget = 0; private var miniTargetAt = 0L
+    private var memCards = listOf<Int>(); private var memMatched = mutableSetOf<Int>()
+    private var memFirst = -1; private var memSecond = -1; private var memLockUntil = 0L; private var memMoves = 0
+    private var simonSeq = mutableListOf<Int>(); private var simonInput = 0; private var simonShowStart = 0L
+    private var quizOrder = listOf<Int>(); private var quizPos = 0
+    private var bubbleRecipe = listOf<Int>(); private var bubbleInput = 0; private var bubbleShowUntil = 0L
+    private var starAttempts = 0; private var starHint = ""
+    private var rhythmTry = 0; private var rhythmZone = 0.5f; private var rhythmStart = 0L
 
     // Rythme
     private var songIdx = 0
@@ -392,6 +405,7 @@ class GameView(ctx: Context) : View(ctx) {
             Screen.HUB, Screen.TITLE -> false
             Screen.CREATE -> { screen = createReturn; true }
             Screen.RHYTHM -> { music.stop(); screen = Screen.STAGE_SELECT; startMenuMusic(); true }
+            Screen.MINI_PLAY -> { screen = Screen.MINIGAMES; true }
             else -> { screen = if (created) Screen.HUB else Screen.TITLE; true }
         }
     }
@@ -424,6 +438,8 @@ class GameView(ctx: Context) : View(ctx) {
             vocal = prefs.getInt("vocal", 10); dance = prefs.getInt("dance", 10)
             charisma = prefs.getInt("charisma", 10); style = prefs.getInt("style", 10)
             plays = prefs.getInt("plays", 0); pulls = prefs.getInt("pulls", 0); activities = prefs.getInt("activities", 0)
+            miniPlays = prefs.getInt("miniPlays", 0); miniWins = prefs.getInt("miniWins", 0)
+            prefs.getString("bestMini", "")?.split(",")?.forEachIndexed { i, v -> if (i < bestMini.size) bestMini[i] = v.toIntOrNull() ?: 0 }
             soundOn = prefs.getBoolean("sound", true)
             prefs.getString("owned", "0,1")?.split(",")?.forEach { it.toIntOrNull()?.let { v -> ownedOutfits.add(v) } }
             prefs.getString("cards", "")?.split(",")?.forEachIndexed { i, s -> if (i < cardCounts.size) cardCounts[i] = s.toIntOrNull() ?: 0 }
@@ -443,6 +459,8 @@ class GameView(ctx: Context) : View(ctx) {
                 .putInt("coins", coins).putInt("fans", fans).putInt("xp", xp).putInt("mood", mood)
                 .putInt("vocal", vocal).putInt("dance", dance).putInt("charisma", charisma).putInt("style", style)
                 .putInt("plays", plays).putInt("pulls", pulls).putInt("activities", activities)
+                .putInt("miniPlays", miniPlays).putInt("miniWins", miniWins)
+                .putString("bestMini", bestMini.joinToString(","))
                 .putBoolean("sound", soundOn)
                 .putString("owned", ownedOutfits.joinToString(","))
                 .putString("cards", cardCounts.joinToString(","))
@@ -740,6 +758,8 @@ class GameView(ctx: Context) : View(ctx) {
             Screen.QUESTS -> drawQuests(c)
             Screen.JUKEBOX -> drawJukebox(c)
             Screen.HELP -> drawHelp(c)
+            Screen.MINIGAMES -> drawMinigames(c)
+            Screen.MINI_PLAY -> drawMiniPlay(c)
         }
         drawParticles(c, dt)
         // File d'attente : le message d'abord (OK), puis l'événement.
@@ -788,7 +808,7 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "v1.2 · musiques originales · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "v1.3 · 8 mini-jeux · musiques originales · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
@@ -897,8 +917,9 @@ class GameView(ctx: Context) : View(ctx) {
             val y = 536 * u() + (i / 3) * 62 * u()
             btn(c, m.first, x, y, mw, 52 * u(), m.second, Color.rgb(122, 82, 200))
         }
+        btn(c, "minigames", 16 * u(), 662 * u(), w - 32 * u(), 56 * u(), "🎮  MINI-JEUX", Color.rgb(255, 170, 40), Color.WHITE, "8 jeux · gagne pièces et fans")
         if (energy == 0) {
-            textFit(c, "Tu es fatiguée, dors pour passer au jour suivant 🌙", w / 2, h - 16 * u(), w - 24 * u(), 15 * u(), Color.rgb(90, 40, 120))
+            textFit(c, "Fatiguée ? Dors pour passer au jour suivant 🌙", w / 2, h - 14 * u(), w - 24 * u(), 14 * u(), Color.rgb(90, 40, 120))
         }
     }
 
@@ -1220,7 +1241,9 @@ class GameView(ctx: Context) : View(ctx) {
         Quest("Ouvrir 5 paquets de cartes", 5, 250) { pulls },
         Quest("Collectionner 8 photocards", 8, 800) { cardCounts.count { it > 0 } },
         Quest("Posséder 4 tenues", 4, 500) { ownedOutfits.size },
-        Quest("Jouer jusqu'au jour 7", 7, 400) { day }
+        Quest("Jouer jusqu'au jour 7", 7, 400) { day },
+        Quest("Jouer 10 mini-jeux", 10, 250) { miniPlays },
+        Quest("Gagner 3 mini-jeux", 3, 400) { miniWins }
     )
 
     private fun drawQuests(c: Canvas) {
@@ -1232,16 +1255,16 @@ class GameView(ctx: Context) : View(ctx) {
             val prog = min(q.progress(), q.target)
             val done = q.progress() >= q.target
             val claimed = claimedQuests.contains(i)
-            rr(c, 16 * u(), y, w - 32 * u(), 56 * u(), 16 * u(), Color.argb(225, 255, 255, 255))
-            textFit(c, q.label, 28 * u() + (w - 190 * u()) / 2, y + 24 * u(), w - 190 * u(), 15 * u(), Color.rgb(90, 45, 120))
-            rr(c, 28 * u(), y + 34 * u(), w - 190 * u(), 10 * u(), 5 * u(), Color.argb(80, 160, 130, 200))
-            rr(c, 28 * u(), y + 34 * u(), (w - 190 * u()) * prog / q.target.toFloat(), 10 * u(), 5 * u(), Color.rgb(255, 126, 182))
+            rr(c, 16 * u(), y, w - 32 * u(), 50 * u(), 16 * u(), Color.argb(225, 255, 255, 255))
+            textFit(c, q.label, 28 * u() + (w - 190 * u()) / 2, y + 22 * u(), w - 190 * u(), 15 * u(), Color.rgb(90, 45, 120))
+            rr(c, 28 * u(), y + 31 * u(), w - 190 * u(), 9 * u(), 5 * u(), Color.argb(80, 160, 130, 200))
+            rr(c, 28 * u(), y + 31 * u(), (w - 190 * u()) * prog / q.target.toFloat(), 9 * u(), 5 * u(), Color.rgb(255, 126, 182))
             when {
-                claimed -> textFit(c, "✓ Fait", w - 70 * u(), y + 35 * u(), 96 * u(), 16 * u(), Color.rgb(90, 170, 110))
-                done -> btn(c, "quest$i", w - 122 * u(), y + 8 * u(), 96 * u(), 40 * u(), "🪙${q.reward}", Color.rgb(255, 170, 40))
-                else -> textFit(c, "🪙${q.reward}", w - 70 * u(), y + 35 * u(), 96 * u(), 16 * u(), Color.rgb(170, 140, 190))
+                claimed -> textFit(c, "✓ Fait", w - 70 * u(), y + 32 * u(), 96 * u(), 16 * u(), Color.rgb(90, 170, 110))
+                done -> btn(c, "quest$i", w - 122 * u(), y + 6 * u(), 96 * u(), 38 * u(), "🪙${q.reward}", Color.rgb(255, 170, 40))
+                else -> textFit(c, "🪙${q.reward}", w - 70 * u(), y + 32 * u(), 96 * u(), 16 * u(), Color.rgb(170, 140, 190))
             }
-            y += 64 * u()
+            y += 56 * u()
         }
     }
 
@@ -1278,6 +1301,7 @@ class GameView(ctx: Context) : View(ctx) {
             "❤ Plus tu chantes bien, plus tu gagnes de fans. Débloque de nouvelles chansons et deviens une star.",
             "👗 Achète des tenues, collectionne les photocards de tes copines du groupe.",
             "🌙 Quand tu es fatiguée, dors : un nouveau jour commence, avec parfois une surprise !",
+            "🎮 Dans Mini-jeux, 8 petits jeux gratuits : cœurs, mémoire, danse Simon, quiz, bubble tea…",
             "💗 Ici, pas de méchants : que de la musique, de l'amitié et des paillettes."
         )
         for (line in lines) {
@@ -1344,6 +1368,224 @@ class GameView(ctx: Context) : View(ctx) {
         val afterText = drawLines(c, lines, w / 2, top + 80 * u(), size, Color.rgb(90, 45, 120))
         btn(c, "event0", 44 * u(), afterText + 12 * u(), w - 88 * u(), btnH, ev.second, Color.rgb(255, 105, 160))
         btn(c, "event1", 44 * u(), afterText + 12 * u() + btnH + 14 * u(), w - 88 * u(), btnH, ev.third, Color.rgb(126, 170, 255))
+    }
+
+
+    // ----- Mini-jeux -----
+    private data class MiniDef(val title: String, val icon: String, val desc: String, val color: Int, val winScore: Int)
+    private fun miniDefs() = listOf(
+        MiniDef("Cœurs en folie", "💗", "Touche le cœur, 20 secondes", Color.rgb(255,105,160), 12),
+        MiniDef("Mémoire photocards", "🃏", "Retrouve les 6 paires", Color.rgb(179,136,255), 6),
+        MiniDef("Danse Simon", "💃", "Reproduis la choré", Color.rgb(126,200,255), 5),
+        MiniDef("Quiz K-pop", "❓", "5 questions tout douces", Color.rgb(255,170,40), 4),
+        MiniDef("Notes surprises", "🎵", "Attrape les notes, 20 secondes", Color.rgb(94,200,170), 12),
+        MiniDef("Bubble tea", "🧋", "Prépare 3 recettes dans l'ordre", Color.rgb(255,150,110), 3),
+        MiniDef("Étoile cachée", "⭐", "Trouve l'étoile en 5 manches", Color.rgb(255,193,7), 300),
+        MiniDef("Rythme éclair", "⚡", "Touche dans la zone rose, 10 fois", Color.rgb(240,110,200), 500)
+    )
+    private fun drawMinigames(c: Canvas) {
+        val w = width.toFloat()
+        background(c, Color.rgb(255,214,232), Color.rgb(179,181,255))
+        header(c, "Mini-jeux 🎮")
+        textFit(c, "Gratuits · $miniWins victoire(s) · $miniPlays partie(s)", w / 2, 82 * u(), w - 32 * u(), 15 * u(), Color.rgb(110,50,130))
+        val defs = miniDefs(); val bw = (w - 44 * u()) / 2
+        defs.forEachIndexed { i, d ->
+            val x = 16 * u() + (i % 2) * (bw + 12 * u()); val y = 98 * u() + (i / 2) * 142 * u()
+            rr(c, x, y, bw, 130 * u(), 22 * u(), Color.argb(235,255,255,255))
+            paint.color = d.color; c.drawCircle(x + bw/2, y + 38*u(), 27*u(), paint)
+            textFit(c, d.icon, x + bw/2, y + 48*u(), 48*u(), 28*u(), Color.WHITE)
+            textFit(c, d.title, x + bw/2, y + 84*u(), bw - 14*u(), 17*u(), Color.rgb(90,35,120))
+            textFit(c, d.desc, x + bw/2, y + 104*u(), bw - 14*u(), 12*u(), Color.rgb(130,100,160), false)
+            textFit(c, if (bestMini[i] > 0) "Record : ${bestMini[i]}" else "▶ JOUER", x + bw/2, y + 122*u(), bw - 14*u(), 13*u(), d.color)
+            buttons.add(Btn("mini$i", RectF(x, y, x+bw, y+130*u())))
+        }
+    }
+    private fun startMini(i: Int) {
+        if (i !in 0..7) return
+        miniIdx = i; miniScore = 0; miniRound = 0; miniDone = false; miniMessage = ""
+        miniStart = SystemClock.elapsedRealtime(); miniTarget = Random.nextInt(12); miniTargetAt = miniStart
+        miniPlays++
+        when (i) {
+            1 -> { memCards = (listOf(0,1,2,3,4,5,0,1,2,3,4,5)).shuffled(); memMatched.clear(); memFirst=-1; memSecond=-1; memMoves=0; memLockUntil=0 }
+            2 -> { simonSeq = mutableListOf(Random.nextInt(4)); simonInput=0; simonShowStart=miniStart+500 }
+            3 -> { quizOrder = quizBank.indices.shuffled().take(5); quizPos=0 }
+            5 -> newBubble()
+            6 -> { miniTarget = Random.nextInt(9); starAttempts=0; starHint="Cherche l'étoile ⭐" }
+            7 -> { rhythmTry=0; rhythmZone=0.25f+Random.nextFloat()*0.5f; rhythmStart=miniStart }
+        }
+        screen = Screen.MINI_PLAY; save()
+    }
+    private fun newBubble() {
+        bubbleRecipe = List(4 + miniRound) { Random.nextInt(6) }; bubbleInput = 0
+        bubbleShowUntil = SystemClock.elapsedRealtime() + 2600
+    }
+    private fun finishMini() {
+        if (miniDone) return
+        miniDone = true
+        val def = miniDefs()[miniIdx]
+        val won = miniScore >= def.winScore
+        if (won) miniWins++
+        if (miniScore > bestMini[miniIdx]) bestMini[miniIdx] = miniScore
+        val coinGain = (15 + miniScore * 2).coerceAtMost(90)
+        val fanGain = if (won) 20 + miniScore else 5
+        coins += coinGain; fans += fanGain; mood = min(100, mood + 5); xp += 8
+        miniMessage = if (won) "Bravo, victoire ! 🏆 +$coinGain pièces, +$fanGain fans" else "Bien joué ! +$coinGain pièces, +$fanGain fans"
+        burst(width/2f, height*0.35f, def.color); Sfx.coin(); save()
+    }
+    private fun miniHeader(c: Canvas, info: String) {
+        val def = miniDefs()[miniIdx]
+        background(c, Color.rgb(255,224,238), Color.rgb(196,181,255))
+        header(c, "${def.icon} ${def.title}")
+        textFit(c, info, width/2f, 84*u(), width-32*u(), 16*u(), Color.rgb(110,50,130))
+        if (miniDone) {
+            rr(c, 24*u(), height*0.62f, width-48*u(), 150*u(), 24*u(), Color.WHITE)
+            textFit(c, "Score : $miniScore", width/2f, height*0.62f+42*u(), width-70*u(), 26*u(), Color.rgb(200,60,140))
+            wrap(c, miniMessage, width/2f, height*0.62f+74*u(), width-84*u(), 16*u(), Color.rgb(90,45,120))
+            btn(c, "miniagain", 34*u(), height*0.62f+104*u(), (width-82*u())/2, 46*u(), "↻ Rejouer", Color.rgb(255,105,160))
+            btn(c, "minilist", 48*u()+(width-82*u())/2, height*0.62f+104*u(), (width-82*u())/2, 46*u(), "🎮 Jeux", Color.rgb(122,82,200))
+        }
+    }
+    private fun gridButtons(c: Canvas, cols: Int, rows: Int, top: Float, cellH: Float, labels: List<String>, colors: List<Int>) {
+        val bw = (width - 32*u() - (cols-1)*10*u()) / cols
+        labels.forEachIndexed { i, label ->
+            val x = 16*u() + (i%cols)*(bw+10*u()); val y = top + (i/cols)*(cellH+10*u())
+            btn(c, "mgcell$i", x, y, bw, cellH, label, colors[i % colors.size], Color.rgb(90,35,120))
+        }
+    }
+    private fun drawMiniPlay(c: Canvas) {
+        val now = SystemClock.elapsedRealtime(); val w = width.toFloat()
+        when (miniIdx) {
+            0, 4 -> {
+                val remain = ((20000 - (now-miniStart)) / 1000).coerceAtLeast(0)
+                if (!miniDone && now-miniStart >= 20000) finishMini()
+                if (!miniDone && now-miniTargetAt > if (miniIdx==0) 950 else 750) { miniTarget = Random.nextInt(12); miniTargetAt = now }
+                miniHeader(c, "Score $miniScore · encore $remain s")
+                val labels = List(12) { if (it==miniTarget && !miniDone) (if (miniIdx==0) "💗" else "🎵") else "·" }
+                gridButtons(c, 3, 4, 110*u(), 92*u(), labels, listOf(Color.argb(220,255,255,255)))
+            }
+            1 -> {
+                if (memSecond >= 0 && now > memLockUntil) { memFirst=-1; memSecond=-1 }
+                miniHeader(c, "Paires ${memMatched.size/2}/6 · coups $memMoves")
+                val icons = listOf("💗","⭐","🎤","👗","🧋","🌙")
+                val labels = memCards.mapIndexed { i, v -> if (i in memMatched || i==memFirst || i==memSecond) icons[v] else "?" }
+                gridButtons(c, 3, 4, 110*u(), 92*u(), labels, listOf(Color.argb(235,255,255,255), Color.rgb(255,220,240), Color.rgb(225,235,255)))
+            }
+            2 -> {
+                val arrows = listOf("⬅","⬆","⬇","➡"); val names = listOf("Gauche","Haut","Bas","Droite")
+                val showIdx = ((now - simonShowStart) / 650).toInt()
+                val showing = now >= simonShowStart && showIdx < simonSeq.size
+                val waiting = now < simonShowStart
+                miniHeader(c, when { miniDone -> "Choré terminée"; waiting -> "Prépare-toi…"; showing -> "Regarde : ${names[simonSeq[showIdx]]} ${arrows[simonSeq[showIdx]]}"; else -> "À toi ! ${simonInput}/${simonSeq.size} · manche ${simonSeq.size}" })
+                drawIdol(c, w/2, 190*u(), u()*0.95f, hairColor, hairStyle, outfitIdx, skin, if (showing) simonSeq[showIdx] else 0, (sin(now/300.0)*5*u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
+                val cols = listOf(Color.rgb(255,183,213), Color.rgb(186,225,255), Color.rgb(190,255,230), Color.rgb(255,224,130))
+                arrows.forEachIndexed { i, a ->
+                    val x = 16*u() + (i%2)*((w-42*u())/2+10*u()); val y = 330*u() + (i/2)*104*u()
+                    btn(c, "mgcell$i", x, y, (w-42*u())/2, 92*u(), "$a ${names[i]}", if (showing && simonSeq[showIdx]==i) Color.rgb(255,105,160) else cols[i], if (showing && simonSeq[showIdx]==i) Color.WHITE else Color.rgb(90,35,120))
+                }
+            }
+            3 -> {
+                if (quizPos >= quizOrder.size) { if (!miniDone) finishMini(); miniHeader(c, "Quiz terminé"); return }
+                val q = quizBank[quizOrder[quizPos]]
+                miniHeader(c, "Question ${quizPos+1}/5 · score $miniScore")
+                rr(c, 20*u(), 112*u(), w-40*u(), 150*u(), 24*u(), Color.WHITE)
+                wrap(c, q.first, w/2, 168*u(), w-84*u(), 21*u(), Color.rgb(90,35,120))
+                val order = listOf(0,1,2).sortedBy { (it*7 + quizOrder[quizPos]*3) % 5 }
+                order.forEachIndexed { i, choiceIdx -> val choice = q.second[choiceIdx]
+                    btn(c, "mgchoice$i", 28*u(), 292*u()+i*84*u(), w-56*u(), 68*u(), choice, listOf(Color.rgb(255,126,182), Color.rgb(126,200,255), Color.rgb(179,136,255))[i])
+                }
+                if (miniMessage.isNotEmpty()) textFit(c, miniMessage, w/2, 570*u(), w-40*u(), 16*u(), Color.rgb(110,50,130))
+            }
+            5 -> {
+                val ings = listOf("🧋 Thé","🥛 Lait","🍓 Fraise","🫐 Myrtille","🍯 Miel","🧊 Glace")
+                val showing = now < bubbleShowUntil
+                miniHeader(c, if (miniDone) "Bubble teas prêts !" else if (showing) "Mémorise la recette ${miniRound+1}/3" else "Recette ${miniRound+1}/3 · ${bubbleInput}/${bubbleRecipe.size}")
+                rr(c, 20*u(), 108*u(), w-40*u(), 92*u(), 22*u(), Color.WHITE)
+                textFit(c, if (showing) bubbleRecipe.joinToString("  ") { ings[it].substringBefore(" ") } else "À toi, dans le même ordre !", w/2, 162*u(), w-60*u(), 30*u(), Color.rgb(90,35,120))
+                ings.forEachIndexed { i, label ->
+                    val bw=(w-42*u())/2; val x=16*u()+(i%2)*(bw+10*u()); val y=226*u()+(i/2)*96*u()
+                    btn(c, "mgcell$i", x, y, bw, 82*u(), label, listOf(Color.rgb(255,220,240),Color.rgb(225,235,255),Color.rgb(220,255,240))[i%3], Color.rgb(90,35,120))
+                }
+            }
+            6 -> {
+                miniHeader(c, "Manche ${miniRound+1}/5 · score $miniScore · $starHint")
+                gridButtons(c, 3, 3, 122*u(), 118*u(), List(9){"☁"}, listOf(Color.argb(235,255,255,255), Color.rgb(255,232,245), Color.rgb(228,238,255)))
+            }
+            else -> {
+                val pos = ((now-rhythmStart) % 1600) / 1600f
+                val needle = if (pos < 0.5f) pos*2 else (1-pos)*2
+                miniHeader(c, "Essai ${min(rhythmTry+1,10)}/10 · score $miniScore")
+                rr(c, 24*u(), 250*u(), w-48*u(), 64*u(), 32*u(), Color.WHITE)
+                rr(c, 24*u()+(w-48*u())*(rhythmZone-0.09f), 250*u(), (w-48*u())*0.18f, 64*u(), 20*u(), Color.rgb(255,105,160))
+                paint.color=Color.rgb(90,35,120); paint.style=Paint.Style.FILL
+                c.drawCircle(24*u()+(w-48*u())*needle, 282*u(), 18*u(), paint)
+                textFit(c, "Touche quand le point est dans le rose !", w/2, 372*u(), w-40*u(), 17*u(), Color.rgb(110,50,130))
+                if (miniMessage.isNotEmpty()) textFit(c, miniMessage, w/2, 410*u(), w-40*u(), 18*u(), Color.rgb(200,60,140))
+                if (!miniDone) btn(c, "mgtap", w*0.18f, 450*u(), w*0.64f, 76*u(), "⚡ TOUCHE !", Color.rgb(255,105,160))
+            }
+        }
+    }
+    private val quizBank = listOf(
+        Triple("Que crie le public avec des lightsticks ?", listOf("Le fanchant","Le silence","La météo"), 0),
+        Triple("Un comeback, c'est…", listOf("Un nouveau retour musical","Un repas","Un examen"), 0),
+        Triple("La photocard se glisse souvent dans…", listOf("Un album","Un frigo","Une chaussure"), 0),
+        Triple("Le bias, c'est…", listOf("Ton membre préféré","Un instrument","Une danse"), 0),
+        Triple("Avant de monter sur scène, on fait…", listOf("Des répétitions","Un marathon","La sieste géante"), 0),
+        Triple("Un lightstick sert à…", listOf("Briller en concert","Cuisiner","Écrire"), 0),
+        Triple("Le refrain est la partie…", listOf("Qu'on retient le mieux","Sans musique","Toujours chuchotée"), 0),
+        Triple("Une chorégraphie, ce sont…", listOf("Les pas de danse","Les paroles","Les costumes seuls"), 0),
+        Triple("Un fan meeting permet de…", listOf("Rencontrer les fans","Dormir","Faire les courses"), 0),
+        Triple("Le concept d'un groupe, c'est…", listOf("Son univers et son style","Son âge","Son adresse"), 0)
+    )
+    private fun miniCell(i: Int) {
+        if (miniDone || i < 0) return
+        val now = SystemClock.elapsedRealtime()
+        when (miniIdx) {
+            0, 4 -> if (i == miniTarget) { miniScore++; miniTarget = Random.nextInt(12); miniTargetAt = now; Sfx.good(); burst(width/2f, 260*u(), Color.rgb(255,105,160)) } else Sfx.miss()
+            1 -> {
+                if (i in memMatched || i==memFirst || memSecond>=0 || i>=memCards.size) return
+                if (memFirst < 0) { memFirst=i; Sfx.good() } else {
+                    memMoves++
+                    if (memCards[memFirst]==memCards[i]) { memMatched.add(memFirst); memMatched.add(i); memFirst=-1; miniScore=memMatched.size/2; Sfx.perfect(); if (memMatched.size==12) finishMini() }
+                    else { memSecond=i; memLockUntil=now+750; Sfx.miss() }
+                }
+            }
+            2 -> {
+                if (now < simonShowStart + simonSeq.size*650L) return
+                if (i == simonSeq[simonInput]) { simonInput++; Sfx.good()
+                    if (simonInput >= simonSeq.size) { miniScore=simonSeq.size; if (simonSeq.size>=7) finishMini() else { simonSeq.add(Random.nextInt(4)); simonInput=0; simonShowStart=now+700; Sfx.sparkle() } }
+                } else { miniScore=max(0,simonSeq.size-1); Sfx.miss(); finishMini() }
+            }
+            5 -> {
+                if (now < bubbleShowUntil) return
+                if (i == bubbleRecipe[bubbleInput]) { bubbleInput++; Sfx.good()
+                    if (bubbleInput>=bubbleRecipe.size) { miniRound++; miniScore=miniRound; if (miniRound>=3) finishMini() else newBubble() }
+                } else { Sfx.miss(); bubbleInput=0; bubbleShowUntil=now+1800 }
+            }
+            6 -> {
+                starAttempts++
+                if (i == miniTarget) { miniScore += max(20, 110-starAttempts*15); Sfx.perfect(); miniRound++; starAttempts=0; miniTarget=Random.nextInt(9); starHint="Trouvée ! ⭐"; if (miniRound>=5) finishMini() }
+                else { val d=abs(i%3-miniTarget%3)+abs(i/3-miniTarget/3); starHint=if(d<=1)"Très chaud 🔥" else if(d==2)"Tiède 🌤" else "Froid ❄"; Sfx.miss() }
+            }
+        }
+    }
+    private fun miniChoice(i: Int) {
+        if (miniIdx != 3 || miniDone || quizPos >= quizOrder.size) return
+        val q = quizBank[quizOrder[quizPos]]
+        // Mélange stable par question : la bonne réponse n'est pas toujours en premier.
+        val order = listOf(0,1,2).sortedBy { (it*7 + quizOrder[quizPos]*3) % 5 }
+        if (order.getOrNull(i) == q.third) { miniScore++; miniMessage="Bonne réponse ! 💗"; Sfx.perfect() } else { miniMessage="La bonne réponse : ${q.second[q.third]}"; Sfx.miss() }
+        quizPos++
+        if (quizPos>=quizOrder.size) finishMini()
+    }
+    private fun miniTap() {
+        if (miniIdx != 7 || miniDone) return
+        val now=SystemClock.elapsedRealtime(); val pos=((now-rhythmStart)%1600)/1600f; val needle=if(pos<0.5f)pos*2 else (1-pos)*2
+        val dist=abs(needle-rhythmZone)
+        val gain=when { dist<0.035f->100; dist<0.09f->70; dist<0.16f->35; else->5 }
+        miniScore+=gain; miniMessage=when { gain==100->"PARFAIT ! ⚡ +100"; gain==70->"Super ! +70"; gain==35->"Bien ! +35"; else->"Presque ! +5" }
+        if (gain>=70) Sfx.perfect() else Sfx.good()
+        rhythmTry++; rhythmZone=0.2f+Random.nextFloat()*0.6f; rhythmStart=now
+        if (rhythmTry>=10) finishMini()
     }
 
     // ----- Actions -----
@@ -1421,7 +1663,7 @@ class GameView(ctx: Context) : View(ctx) {
                     vocal = 10; dance = 10; charisma = 10; style = 10
                     ownedOutfits = mutableSetOf(0, 1); cardCounts = IntArray(CARDS.size)
                     bestScores = IntArray(Songs.list.size); plays = 0; pulls = 0; activities = 0
-                    claimedQuests = mutableSetOf()
+                    claimedQuests = mutableSetOf(); miniPlays = 0; miniWins = 0; bestMini = IntArray(8)
                 }
                 ownedOutfits.add(outfitIdx)
                 screen = Screen.HUB
@@ -1433,6 +1675,7 @@ class GameView(ctx: Context) : View(ctx) {
                 screen = when (screen) {
                     Screen.CREATE -> createReturn
                     Screen.HELP -> if (created) Screen.HUB else Screen.TITLE
+                    Screen.MINI_PLAY -> Screen.MINIGAMES
                     else -> Screen.HUB
                 }
                 if (screen == Screen.HUB && jukeboxSong >= 0) { jukeboxSong = -1; startMenuMusic() }
@@ -1453,6 +1696,13 @@ class GameView(ctx: Context) : View(ctx) {
                 popup = "Jour $day 🌞 Tu te réveilles en forme ! Bonus du matin : +$bonus pièces. ${rank()}"
                 Sfx.sparkle(); save()
             }
+            id == "minigames" -> screen = Screen.MINIGAMES
+            id.startsWith("mini") && id.removePrefix("mini").toIntOrNull() != null -> startMini(id.removePrefix("mini").toInt())
+            id == "miniagain" -> startMini(miniIdx)
+            id == "minilist" -> screen = Screen.MINIGAMES
+            id.startsWith("mgcell") -> miniCell(id.removePrefix("mgcell").toIntOrNull() ?: -1)
+            id.startsWith("mgchoice") -> miniChoice(id.removePrefix("mgchoice").toIntOrNull() ?: -1)
+            id == "mgtap" -> miniTap()
             id.startsWith("act_") -> activity(id)
             id.startsWith("play") && id.removePrefix("play").toIntOrNull() != null -> startSong(id.removePrefix("play").toInt())
             id.startsWith("locked") && id.removePrefix("locked").toIntOrNull() != null -> {
@@ -1552,6 +1802,7 @@ class GameView(ctx: Context) : View(ctx) {
             val pad = if (modal) 16 * u() else 4 * u()
             for (b in buttons.reversed()) {
                 if (popup != null && b.id != "popok") continue
+                if (screen == Screen.MINI_PLAY && miniDone && b.id !in listOf("miniagain", "minilist", "back")) continue
                 if (popup == null && pendingEvent >= 0 && !b.id.startsWith("event")) continue
                 val hit = RectF(b.r.left - pad, b.r.top - pad, b.r.right + pad, b.r.bottom + pad)
                 if (hit.contains(x, y)) {
