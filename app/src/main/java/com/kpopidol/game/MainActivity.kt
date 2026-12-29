@@ -1807,10 +1807,10 @@ class GameView(ctx: Context) : View(ctx) {
 
     private fun header(c: Canvas, title: String, back: Boolean = true) {
         val w = width.toFloat()
-        if (back) btn(c, "back", 14 * u(), 14 * u(), 52 * u(), 44 * u(), "‹", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
+        if (back) btn(c, "back", 14 * u(), 14 * u(), 52 * u(), 44 * u(), "‹", Color.WHITE, Color.rgb(62, 24, 92))
         textFit(c, title, w / 2 - 22 * u(), 46 * u(), w - 238 * u(), 25 * u(), Color.WHITE)
         // portefeuille
-        rr(c, w - 128 * u(), 14 * u(), 114 * u(), 44 * u(), 22 * u(), Color.argb(120, 255, 255, 255))
+        rr(c, w - 128 * u(), 14 * u(), 114 * u(), 44 * u(), 22 * u(), Color.WHITE)
         textFit(c, "🪙 $coins", w - 71 * u(), 43 * u(), 104 * u(), 17 * u(), Color.rgb(120, 70, 0))
     }
 
@@ -1836,19 +1836,52 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "✨ v3.0 STUDIO IDOL DÉTAILLÉ · visage, cheveux, style, studio · sans pub", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "🔎 v3.1 ENCARTS LISIBLES · icônes pour chaque réglage · sans pub", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
         val w = width.toFloat()
-        rr(c, 16 * u(), y, w - 32 * u(), 44 * u(), 15 * u(), Color.argb(168, 255, 255, 255))
-        paint.typeface = Typeface.DEFAULT_BOLD; paint.textSize = 15 * u()
-        var labelSize = 15 * u()
-        while (paint.measureText(label) > w - 238 * u() && labelSize > 10 * u()) { labelSize -= 1f; paint.textSize = labelSize }
-        text(c, label, 28 * u(), y + 28 * u(), labelSize, Color.rgb(110, 50, 130), true)
-        btn(c, id + "-", w - 188 * u(), y + 5 * u(), 36 * u(), 34 * u(), "‹", Color.rgb(255, 126, 182))
-        textFit(c, value, w - 102 * u(), y + 29 * u(), 92 * u(), 15 * u(), Color.rgb(70, 30, 100))
-        btn(c, id + "+", w - 52 * u(), y + 5 * u(), 36 * u(), 34 * u(), "›", Color.rgb(255, 126, 182))
+        // Carte opaque : le fond étoilé ne traverse plus le texte (v3.1, lisibilité).
+        paint.style = Paint.Style.FILL; paint.color = Color.argb(80, 40, 10, 70)
+        c.drawRoundRect(RectF(16 * u(), y + 3 * u(), w - 16 * u(), y + 47 * u()), 15 * u(), 15 * u(), paint)
+        rr(c, 16 * u(), y, w - 32 * u(), 44 * u(), 15 * u(), Color.WHITE)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.5f * u(); paint.color = Color.rgb(255, 190, 220)
+        c.drawRoundRect(RectF(16 * u(), y, w - 16 * u(), y + 44 * u()), 15 * u(), 15 * u(), paint)
+        paint.style = Paint.Style.FILL
+        // Icône du réglage, dans une pastille colorée à gauche.
+        val icon = when (id) {
+            "name" -> "🎤"; "group" -> "👯"; "concept" -> "💡"; "preset" -> "👗"
+            "expression" -> "😊"; "pose" -> "💃"; "aura" -> "✨"
+            "faceshape" -> "🙂"; "skin" -> "🎨"; "finish" -> "✨"; "eyes" -> "👁"
+            "eyec" -> "🌈"; "nose" -> "👃"; "mouth" -> "👄"
+            "brows" -> "✏️"; "lashes" -> "👁"; "liner" -> "🖊️"; "shadow" -> "🎨"
+            "blush" -> "🌸"; "lip" -> "💄"; "mark" -> "⭐"
+            "hairc" -> "🎨"; "hairstyle" -> "💇"; "hairlen" -> "📏"; "hairtex" -> "🌀"
+            "fringe" -> "✂️"; "hairacc" -> "🎀"; "hairshine" -> "✨"
+            "outfit" -> "👗"; "top" -> "👚"; "bottom" -> "👖"; "shoes" -> "👠"
+            "jewel" -> "💎"; "mic" -> "🎤"; "bag" -> "👜"
+            "studiobg" -> "🖼️"; "studiolight" -> "💡"; "studiocam" -> "📷"
+            "studioframe" -> "🔲"; "studiomood" -> "🎭"; "studiopart" -> "✨"
+            "randomlook" -> "🎲"
+            else -> "⭐"
+        }
+        val chipColors = intArrayOf(
+            Color.rgb(255, 214, 232), Color.rgb(214, 230, 255), Color.rgb(220, 245, 220),
+            Color.rgb(255, 240, 200), Color.rgb(235, 220, 255), Color.rgb(255, 225, 205)
+        )
+        paint.color = chipColors[(id.length + label.length) % chipColors.size]
+        c.drawCircle(40 * u(), y + 22 * u(), 17 * u(), paint)
+        textFit(c, icon, 40 * u(), y + 29 * u(), 30 * u(), 19 * u(), Color.rgb(70, 30, 100))
+        // Libellé foncé et plus grand, à côté de l'icône.
+        paint.typeface = Typeface.DEFAULT_BOLD; paint.textSize = 16 * u()
+        var labelSize = 16 * u()
+        while (paint.measureText(label) > w - 262 * u() && labelSize > 11 * u()) { labelSize -= 1f; paint.textSize = labelSize }
+        text(c, label, 64 * u(), y + 28 * u(), labelSize, Color.rgb(62, 24, 92), true)
+        btn(c, id + "-", w - 188 * u(), y + 5 * u(), 36 * u(), 34 * u(), "‹", Color.rgb(255, 105, 160))
+        // Valeur dans une pastille rose pâle, texte foncé bien lisible.
+        rr(c, w - 148 * u(), y + 6 * u(), 92 * u(), 32 * u(), 16 * u(), Color.rgb(255, 230, 242))
+        textFit(c, value, w - 102 * u(), y + 28 * u(), 86 * u(), 15 * u(), Color.rgb(120, 25, 85))
+        btn(c, id + "+", w - 52 * u(), y + 5 * u(), 36 * u(), 34 * u(), "›", Color.rgb(255, 105, 160))
     }
 
     private fun allowedOutfit(desired: Int): Int =
@@ -2067,14 +2100,26 @@ class GameView(ctx: Context) : View(ctx) {
                 else -> { }
             }
         }
-        textFit(c, LOOK_PRESETS[presetIdx], 76 * u(), 92 * u(), 104 * u(), 13 * u(), Color.rgb(150, 40, 110))
+        rr(c, 24 * u(), 72 * u(), 112 * u(), 26 * u(), 13 * u(), Color.WHITE)
+        textFit(c, "👗 " + LOOK_PRESETS[presetIdx], 80 * u(), 90 * u(), 104 * u(), 13 * u(), Color.rgb(120, 25, 85))
         // Onglets de création détaillée
-        val tabs = listOf("👗 Idol", "🙂 Visage", "💄 Makeup", "💇 Cheveux", "✨ Style", "🎬 Studio")
+        val tabIcons = listOf("👗", "🙂", "💄", "💇", "✨", "🎬")
+        val tabLabels = listOf("Idol", "Visage", "Makeup", "Cheveux", "Style", "Studio")
         val tabW = (w - 32 * u() - 5 * 6 * u()) / 6
-        for (i in tabs.indices) {
-            btn(c, "tab$i", 16 * u() + i * (tabW + 6 * u()), 270 * u(), tabW, 38 * u(), tabs[i],
-                if (createTab == i) Color.rgb(255, 105, 160) else Color.argb(175, 255, 255, 255),
-                if (createTab == i) Color.WHITE else Color.rgb(110, 40, 120))
+        for (i in tabLabels.indices) {
+            val tx = 16 * u() + i * (tabW + 6 * u()); val ty = 268 * u()
+            val tr = RectF(tx, ty, tx + tabW, ty + 42 * u())
+            buttons.add(Btn("tab$i", tr))
+            paint.style = Paint.Style.FILL
+            paint.color = if (createTab == i) Color.rgb(255, 105, 160) else Color.WHITE
+            c.drawRoundRect(tr, 14 * u(), 14 * u(), paint)
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.5f * u()
+            paint.color = if (createTab == i) Color.WHITE else Color.rgb(255, 190, 220)
+            c.drawRoundRect(tr, 14 * u(), 14 * u(), paint)
+            paint.style = Paint.Style.FILL
+            textFit(c, tabIcons[i], tx + tabW / 2, ty + 20 * u(), tabW - 6 * u(), 17 * u(), Color.rgb(70, 30, 100))
+            textFit(c, tabLabels[i], tx + tabW / 2, ty + 37 * u(), tabW - 4 * u(), 12 * u(),
+                if (createTab == i) Color.WHITE else Color.rgb(62, 24, 92))
         }
         var y = 316 * u()
         fun row(id: String, label: String, value: String) { optionRow(c, id, label, value, y); y += 46 * u() }
