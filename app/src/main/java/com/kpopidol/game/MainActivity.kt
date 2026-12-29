@@ -14,6 +14,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +23,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import kotlin.math.PI
 import kotlin.math.abs
@@ -118,6 +120,12 @@ val SKINS = intArrayOf(Color.rgb(255,224,196), Color.rgb(255,205,170), Color.rgb
 val STAGE_NAMES = listOf("Lumi", "Nova", "Miel", "Suki", "Hana", "Rin", "Vivi", "Aya", "Momo", "Lila")
 val GROUP_NAMES = listOf("STARLIGHT", "BONBON★POP", "LUNA GIRLS", "NEON PAPILLON", "CŒUR POP")
 val CONCEPTS = listOf("Cute & pétillante", "Girl crush douce", "Rêveuse étoilée", "Rétro joyeuse")
+val EYE_STYLES = listOf("Brillants", "Sourire ^^", "Étoiles", "Clin d'œil")
+val EYE_COLORS = intArrayOf(Color.rgb(45,30,55), Color.rgb(120,72,40), Color.rgb(60,130,220), Color.rgb(150,90,220), Color.rgb(40,170,120), Color.rgb(235,90,150))
+val EYE_COLOR_NAMES = listOf("Noir", "Marron", "Bleu", "Violet", "Vert", "Rose")
+val BLUSH_STYLES = listOf("Rose", "Pêche", "Paillettes", "Aucun")
+val MOUTH_STYLES = listOf("Petit o", "Sourire", "Grand sourire", "Cœur")
+val FACE_MARKS = listOf("Aucune", "Rousseur", "Grain de beauté", "Étoile joue")
 
 data class CardDef(val member: String, val role: String, val rarity: String, val hair: Int, val style: Int, val outfit: Int, val skin: Int)
 val CARDS = listOf(
@@ -234,8 +242,10 @@ class MusicEngine {
 
 object Sfx {
     @Volatile var soundEnabled = true
+    private val active = java.util.concurrent.atomic.AtomicInteger(0)
     fun blip(freqHz: Double, durMs: Int, vol: Float = 0.5f) {
         if (!soundEnabled) return
+        if (active.incrementAndGet() > 4) { active.decrementAndGet(); return }
         Thread {
             try {
                 val sr = 44100
@@ -260,7 +270,7 @@ object Sfx {
                 at.play()
                 Thread.sleep(durMs.toLong() + 60)
                 at.release()
-            } catch (e: Exception) { }
+            } catch (e: Exception) { } finally { active.decrementAndGet() }
         }.start()
     }
     fun sparkle() { blip(1320.0, 120, 0.4f); blip(1760.0, 160, 0.35f) }
@@ -308,6 +318,11 @@ class GameView(ctx: Context) : View(ctx) {
     private var created = false
     private var nameIdx = 0; private var groupIdx = 0; private var conceptIdx = 0
     private var hairColor = 2; private var hairStyle = 0; private var skin = 0; private var outfitIdx = 0
+    private var eyeStyle = 0; private var eyeColor = 0; private var blushStyle = 0
+    private var mouthStyle = 0; private var faceMark = 0
+    private var createTab = 0
+    private var createReturn = Screen.TITLE
+    private var insetTop = 0f; private var insetBottom = 0f
     // Carrière
     private var day = 1; private var energy = 5; private var coins = 200; private var fans = 0
     private var xp = 0; private var mood = 80
@@ -345,6 +360,19 @@ class GameView(ctx: Context) : View(ctx) {
         Triple("Une émission de musique invite les stagiaires.", "Sourire aux caméras", "Observer les pros")
     )
 
+    override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val bars = insets.getInsets(WindowInsets.Type.systemBars())
+            insetTop = bars.top.toFloat(); insetBottom = bars.bottom.toFloat()
+        } else {
+            @Suppress("DEPRECATION")
+            insetTop = insets.systemWindowInsetTop.toFloat()
+            @Suppress("DEPRECATION")
+            insetBottom = insets.systemWindowInsetBottom.toFloat()
+        }
+        return super.onApplyWindowInsets(insets)
+    }
+
     init {
         load()
         Sfx.soundEnabled = soundOn
@@ -359,6 +387,7 @@ class GameView(ctx: Context) : View(ctx) {
         if (popup != null) { popup = null; popupCard = -1; return true }
         return when (screen) {
             Screen.HUB, Screen.TITLE -> false
+            Screen.CREATE -> { screen = createReturn; true }
             Screen.RHYTHM -> { music.stop(); screen = Screen.STAGE_SELECT; startMenuMusic(); true }
             else -> { screen = if (created) Screen.HUB else Screen.TITLE; true }
         }
@@ -381,6 +410,11 @@ class GameView(ctx: Context) : View(ctx) {
             hairStyle = prefs.getInt("hairStyle", 0).coerceIn(0, HAIR_STYLES.size - 1)
             skin = prefs.getInt("skin", 0).coerceIn(0, SKINS.size - 1)
             outfitIdx = prefs.getInt("outfit", 0).coerceIn(0, OUTFITS.size - 1)
+            eyeStyle = prefs.getInt("eyeStyle", 0).coerceIn(0, EYE_STYLES.size - 1)
+            eyeColor = prefs.getInt("eyeColor", 0).coerceIn(0, EYE_COLORS.size - 1)
+            blushStyle = prefs.getInt("blush", 0).coerceIn(0, BLUSH_STYLES.size - 1)
+            mouthStyle = prefs.getInt("mouth", 0).coerceIn(0, MOUTH_STYLES.size - 1)
+            faceMark = prefs.getInt("faceMark", 0).coerceIn(0, FACE_MARKS.size - 1)
             day = prefs.getInt("day", 1); energy = prefs.getInt("energy", 5).coerceIn(0, 5)
             coins = prefs.getInt("coins", 200); fans = prefs.getInt("fans", 0)
             xp = prefs.getInt("xp", 0); mood = prefs.getInt("mood", 80).coerceIn(0, 100)
@@ -400,6 +434,8 @@ class GameView(ctx: Context) : View(ctx) {
             prefs.edit()
                 .putBoolean("created", created).putInt("nameIdx", nameIdx).putInt("groupIdx", groupIdx)
                 .putInt("conceptIdx", conceptIdx).putInt("hairColor", hairColor).putInt("hairStyle", hairStyle)
+                .putInt("eyeStyle", eyeStyle).putInt("eyeColor", eyeColor).putInt("blush", blushStyle)
+                .putInt("mouth", mouthStyle).putInt("faceMark", faceMark)
                 .putInt("skin", skin).putInt("outfit", outfitIdx).putInt("day", day).putInt("energy", energy)
                 .putInt("coins", coins).putInt("fans", fans).putInt("xp", xp).putInt("mood", mood)
                 .putInt("vocal", vocal).putInt("dance", dance).putInt("charisma", charisma).putInt("style", style)
@@ -515,7 +551,7 @@ class GameView(ctx: Context) : View(ctx) {
     }
 
     // ----- Idol chibi dessinée en vectoriel -----
-    private fun drawIdol(c: Canvas, cx: Float, cy: Float, s: Float, hair: Int, hStyle: Int, outfit: Int, skinIdx: Int, pose: Int, bounce: Float) {
+    private fun drawIdol(c: Canvas, cx: Float, cy: Float, s: Float, hair: Int, hStyle: Int, outfit: Int, skinIdx: Int, pose: Int, bounce: Float, eStyle: Int = 0, eColor: Int = 0, blush: Int = 0, mouth: Int = 0, mark: Int = 0) {
         val o = OUTFITS[outfit]
         val hairC = HAIR_COLORS[hair]
         val skinC = SKINS[skinIdx]
@@ -584,19 +620,70 @@ class GameView(ctx: Context) : View(ctx) {
         fringe.close(); c.drawPath(fringe, paint)
         // nœud / étoile cheveux
         heart(c, cx + 20 * s, y - 52 * s, 7 * s, Color.rgb(255, 105, 160))
-        // yeux brillants
-        paint.color = Color.rgb(45, 30, 55)
-        c.drawOval(RectF(cx - 15 * s, y - 36 * s, cx - 7 * s, y - 24 * s), paint)
-        c.drawOval(RectF(cx + 7 * s, y - 36 * s, cx + 15 * s, y - 24 * s), paint)
-        paint.color = Color.WHITE
-        c.drawCircle(cx - 12 * s, y - 33 * s, 2.2f * s, paint)
-        c.drawCircle(cx + 10 * s, y - 33 * s, 2.2f * s, paint)
-        // blush + bouche
-        paint.color = Color.argb(150, 255, 140, 175)
-        c.drawOval(RectF(cx - 22 * s, y - 24 * s, cx - 12 * s, y - 18 * s), paint)
-        c.drawOval(RectF(cx + 12 * s, y - 24 * s, cx + 22 * s, y - 18 * s), paint)
-        paint.color = Color.rgb(230, 90, 130)
-        c.drawOval(RectF(cx - 4 * s, y - 20 * s, cx + 4 * s, y - 14 * s), paint)
+        // sourcils doux
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.2f * s; paint.strokeCap = Paint.Cap.ROUND
+        paint.color = Color.argb(170, 90, 60, 80)
+        c.drawArc(RectF(cx - 16 * s, y - 42 * s, cx - 6 * s, y - 34 * s), 200f, 110f, false, paint)
+        c.drawArc(RectF(cx + 6 * s, y - 42 * s, cx + 16 * s, y - 34 * s), 230f, 110f, false, paint)
+        paint.style = Paint.Style.FILL
+        // yeux selon le design choisi
+        val iris = EYE_COLORS[eColor.coerceIn(0, EYE_COLORS.size - 1)]
+        fun roundEye(ex: Float) {
+            paint.color = iris
+            c.drawOval(RectF(ex - 4 * s, y - 36 * s, ex + 4 * s, y - 24 * s), paint)
+            paint.color = Color.rgb(35, 22, 45)
+            c.drawOval(RectF(ex - 2 * s, y - 33 * s, ex + 2 * s, y - 26 * s), paint)
+            paint.color = Color.WHITE
+            c.drawCircle(ex - 1.2f * s, y - 33 * s, 1.6f * s, paint)
+            c.drawCircle(ex + 1.4f * s, y - 28 * s, 0.9f * s, paint)
+        }
+        fun happyEye(ex: Float) {
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = 3f * s; paint.color = iris
+            c.drawArc(RectF(ex - 5 * s, y - 36 * s, ex + 5 * s, y - 26 * s), 180f, 180f, false, paint)
+            paint.style = Paint.Style.FILL
+        }
+        when (eStyle) {
+            1 -> { happyEye(cx - 11 * s); happyEye(cx + 11 * s) }
+            2 -> { star(c, cx - 11 * s, y - 30 * s, 6 * s, iris); star(c, cx + 11 * s, y - 30 * s, 6 * s, iris) }
+            3 -> { roundEye(cx - 11 * s); happyEye(cx + 11 * s) }
+            else -> { roundEye(cx - 11 * s); roundEye(cx + 11 * s) }
+        }
+        // blush selon le design choisi
+        when (blush) {
+            0 -> { paint.color = Color.argb(150, 255, 140, 175)
+                c.drawOval(RectF(cx - 22 * s, y - 24 * s, cx - 12 * s, y - 18 * s), paint)
+                c.drawOval(RectF(cx + 12 * s, y - 24 * s, cx + 22 * s, y - 18 * s), paint) }
+            1 -> { paint.color = Color.argb(130, 255, 170, 130)
+                c.drawOval(RectF(cx - 21 * s, y - 23 * s, cx - 13 * s, y - 18 * s), paint)
+                c.drawOval(RectF(cx + 13 * s, y - 23 * s, cx + 21 * s, y - 18 * s), paint) }
+            2 -> { star(c, cx - 17 * s, y - 21 * s, 4.5f * s, Color.rgb(255, 180, 60))
+                star(c, cx + 17 * s, y - 21 * s, 4.5f * s, Color.rgb(255, 180, 60))
+                star(c, cx - 13 * s, y - 17 * s, 2.8f * s, Color.rgb(255, 126, 182))
+                star(c, cx + 13 * s, y - 17 * s, 2.8f * s, Color.rgb(255, 126, 182)) }
+            else -> { }
+        }
+        // marque du visage
+        when (mark) {
+            1 -> { paint.color = Color.argb(190, 190, 120, 80)
+                for (dx in floatArrayOf(-9f, -5f, -1f, 3f, 7f)) c.drawCircle(cx + dx * s, y - 22 * s, 1.1f * s, paint)
+                for (dx in floatArrayOf(-7f, 0f, 6f)) c.drawCircle(cx + dx * s, y - 19 * s, 1f * s, paint) }
+            2 -> { paint.color = Color.rgb(90, 55, 45); c.drawCircle(cx + 8 * s, y - 15 * s, 1.6f * s, paint) }
+            3 -> star(c, cx - 18 * s, y - 27 * s, 4f * s, Color.rgb(255, 190, 40))
+            else -> { }
+        }
+        // bouche selon le design choisi
+        when (mouth) {
+            1 -> { paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.8f * s; paint.color = Color.rgb(220, 80, 120)
+                c.drawArc(RectF(cx - 6 * s, y - 24 * s, cx + 6 * s, y - 13 * s), 15f, 150f, false, paint)
+                paint.style = Paint.Style.FILL }
+            2 -> { paint.color = Color.rgb(190, 60, 100)
+                c.drawArc(RectF(cx - 7 * s, y - 23 * s, cx + 7 * s, y - 10 * s), 0f, 180f, true, paint)
+                paint.color = Color.WHITE
+                c.drawRect(RectF(cx - 5 * s, y - 16.5f * s, cx + 5 * s, y - 14 * s), paint) }
+            3 -> heart(c, cx, y - 17 * s, 4.5f * s, Color.rgb(240, 90, 140))
+            else -> { paint.color = Color.rgb(230, 90, 130)
+                c.drawOval(RectF(cx - 4 * s, y - 20 * s, cx + 4 * s, y - 14 * s), paint) }
+        }
     }
 
     private fun burst(x: Float, y: Float, color: Int) {
@@ -621,6 +708,12 @@ class GameView(ctx: Context) : View(ctx) {
         val dt = min(0.05f, (now - lastFrame) / 1000f)
         lastFrame = now
         buttons.clear()
+        // Zone sûre : rien sous la barre de statut ni la barre de navigation
+        val scaleY = if (height > 0) (height - insetTop - insetBottom) / height.toFloat() else 1f
+        c.save()
+        c.translate(0f, insetTop)
+        c.scale(1f, scaleY.coerceIn(0.7f, 1f))
+        try {
         when (screen) {
             Screen.TITLE -> drawTitle(c)
             Screen.CREATE -> drawCreate(c)
@@ -637,12 +730,21 @@ class GameView(ctx: Context) : View(ctx) {
         drawParticles(c, dt)
         if (pendingEvent >= 0) drawEvent(c)
         else if (popup != null) drawPopup(c)
+        } catch (e: Exception) {
+            // Ne jamais planter l'affichage : fond + message de secours
+            try {
+                background(c, Color.rgb(255, 183, 213), Color.rgb(179, 136, 255))
+                textFit(c, "Oups, petit souci d'affichage 💗", width / 2f, height * 0.45f, width - 40 * u(), 20 * u(), Color.WHITE)
+                btn(c, "back", width * 0.24f, height * 0.52f, width * 0.52f, 54 * u(), "Retour", Color.rgb(255, 105, 160))
+            } catch (e2: Exception) { }
+        }
+        c.restore()
     }
 
     private fun header(c: Canvas, title: String, back: Boolean = true) {
         val w = width.toFloat()
         if (back) btn(c, "back", 14 * u(), 14 * u(), 52 * u(), 44 * u(), "‹", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, title, w / 2, 46 * u(), w - 150 * u(), 26 * u(), Color.WHITE)
+        textFit(c, title, w / 2 - 22 * u(), 46 * u(), w - 238 * u(), 25 * u(), Color.WHITE)
         // portefeuille
         rr(c, w - 128 * u(), 14 * u(), 114 * u(), 44 * u(), 22 * u(), Color.argb(120, 255, 255, 255))
         textFit(c, "🪙 $coins", w - 71 * u(), 43 * u(), 104 * u(), 17 * u(), Color.rgb(120, 70, 0))
@@ -658,7 +760,7 @@ class GameView(ctx: Context) : View(ctx) {
         c.drawOval(RectF(w * 0.08f, h * 0.52f, w * 0.92f, h * 0.66f), paint)
         drawIdol(c, w * 0.24f, h * 0.40f, u() * 0.85f, 4, 1, 1, 1, (now / 420 % 4).toInt(), -bounce)
         drawIdol(c, w * 0.76f, h * 0.40f, u() * 0.85f, 3, 3, 3, 2, ((now / 420 + 2) % 4).toInt(), bounce)
-        drawIdol(c, w * 0.50f, h * 0.38f, u() * 1.15f, if (created) hairColor else 2, if (created) hairStyle else 0, if (created) outfitIdx else 0, if (created) skin else 0, (now / 420 % 4).toInt(), bounce)
+        drawIdol(c, w * 0.50f, h * 0.38f, u() * 1.15f, if (created) hairColor else 2, if (created) hairStyle else 0, if (created) outfitIdx else 0, if (created) skin else 0, (now / 420 % 4).toInt(), bounce, eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         textFit(c, "K-POP IDOL", w / 2, h * 0.13f, w - 30 * u(), 54 * u(), Color.WHITE)
         textFit(c, "★ Starlight Début ★", w / 2, h * 0.13f + 38 * u(), w - 40 * u(), 24 * u(), Color.rgb(255, 217, 61))
         textFit(c, "Crée ton idol, chante, danse, deviens une star !", w / 2, h * 0.13f + 68 * u(), w - 30 * u(), 16 * u(), Color.rgb(255, 220, 240), false)
@@ -670,35 +772,51 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "v1.0 · musiques originales · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "v1.1 · musiques originales · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
         val w = width.toFloat()
         rr(c, 20 * u(), y, w - 40 * u(), 52 * u(), 16 * u(), Color.argb(150, 255, 255, 255))
-        text(c, label, 34 * u(), y + 33 * u(), 16 * u(), Color.rgb(110, 50, 130), true)
+        paint.typeface = Typeface.DEFAULT_BOLD; paint.textSize = 16 * u()
+        var labelSize = 16 * u()
+        while (paint.measureText(label) > w - 250 * u() && labelSize > 10 * u()) { labelSize -= 1f; paint.textSize = labelSize }
+        text(c, label, 34 * u(), y + 33 * u(), labelSize, Color.rgb(110, 50, 130), true)
         btn(c, id + "-", w - 196 * u(), y + 6 * u(), 40 * u(), 40 * u(), "‹", Color.rgb(255, 126, 182))
         textFit(c, value, w - 106 * u(), y + 34 * u(), 92 * u(), 16 * u(), Color.rgb(70, 30, 100))
         btn(c, id + "+", w - 56 * u(), y + 6 * u(), 40 * u(), 40 * u(), "›", Color.rgb(255, 126, 182))
     }
 
     private fun drawCreate(c: Canvas) {
-        val w = width.toFloat(); val h = height.toFloat()
+        val w = width.toFloat()
         background(c, Color.rgb(255, 183, 213), Color.rgb(179, 136, 255))
-        header(c, "Crée ton idol ✨", true)
+        header(c, if (createTab == 1) "Design du visage 💄" else "Crée ton idol ✨", true)
         val now = SystemClock.elapsedRealtime()
         paint.color = Color.argb(110, 255, 255, 255)
-        c.drawOval(RectF(w * 0.22f, 238 * u(), w * 0.78f, 300 * u()), paint)
-        drawIdol(c, w / 2, 158 * u(), u() * 0.95f, hairColor, hairStyle, outfitIdx, skin, (now / 450 % 4).toInt(), (sin(now / 300.0) * 5 * u()).toFloat())
-        var y = 306 * u()
-        optionRow(c, "name", "Nom de scène", STAGE_NAMES[nameIdx], y); y += 58 * u()
-        optionRow(c, "group", "Groupe", GROUP_NAMES[groupIdx], y); y += 58 * u()
-        optionRow(c, "concept", "Concept", CONCEPTS[conceptIdx], y); y += 58 * u()
-        optionRow(c, "hairc", "Cheveux", HAIR_NAMES[hairColor], y); y += 58 * u()
-        optionRow(c, "hairstyle", "Coiffure", HAIR_STYLES[hairStyle], y); y += 58 * u()
-        optionRow(c, "skin", "Peau", "Teinte ${skin + 1}", y); y += 60 * u()
-        optionRow(c, "outfit", "Tenue", OUTFITS[outfitIdx].name, y); y += 64 * u()
-        btn(c, "start", w * 0.16f, y, w * 0.68f, 60 * u(), "🌟 COMMENCER L'AVENTURE", Color.rgb(255, 105, 160))
+        c.drawOval(RectF(w * 0.22f, 218 * u(), w * 0.78f, 276 * u()), paint)
+        val idolScale = if (createTab == 1) u() * 1.12f else u() * 0.92f
+        drawIdol(c, w / 2, 146 * u(), idolScale, hairColor, hairStyle, outfitIdx, skin, (now / 450 % 4).toInt(), (sin(now / 300.0) * 5 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
+        // onglets Idol / Visage
+        btn(c, "tab0", 20 * u(), 282 * u(), (w - 48 * u()) / 2, 46 * u(), "👗 Idol", if (createTab == 0) Color.rgb(255, 105, 160) else Color.argb(160, 255, 255, 255), if (createTab == 0) Color.WHITE else Color.rgb(110, 40, 120))
+        btn(c, "tab1", 28 * u() + (w - 48 * u()) / 2, 282 * u(), (w - 48 * u()) / 2, 46 * u(), "💄 Visage", if (createTab == 1) Color.rgb(255, 105, 160) else Color.argb(160, 255, 255, 255), if (createTab == 1) Color.WHITE else Color.rgb(110, 40, 120))
+        var y = 340 * u()
+        if (createTab == 0) {
+            optionRow(c, "name", "Nom de scène", STAGE_NAMES[nameIdx], y); y += 56 * u()
+            optionRow(c, "group", "Groupe", GROUP_NAMES[groupIdx], y); y += 56 * u()
+            optionRow(c, "concept", "Concept", CONCEPTS[conceptIdx], y); y += 56 * u()
+            optionRow(c, "hairc", "Cheveux", HAIR_NAMES[hairColor], y); y += 56 * u()
+            optionRow(c, "hairstyle", "Coiffure", HAIR_STYLES[hairStyle], y); y += 56 * u()
+            optionRow(c, "outfit", "Tenue", OUTFITS[outfitIdx].name, y); y += 62 * u()
+        } else {
+            optionRow(c, "skin", "Peau", "Teinte ${skin + 1}", y); y += 56 * u()
+            optionRow(c, "eyes", "Yeux", EYE_STYLES[eyeStyle], y); y += 56 * u()
+            optionRow(c, "eyec", "Couleur des yeux", EYE_COLOR_NAMES[eyeColor], y); y += 56 * u()
+            optionRow(c, "blush", "Blush", BLUSH_STYLES[blushStyle], y); y += 56 * u()
+            optionRow(c, "mouth", "Bouche", MOUTH_STYLES[mouthStyle], y); y += 56 * u()
+            optionRow(c, "mark", "Marque", FACE_MARKS[faceMark], y); y += 62 * u()
+        }
+        val editing = createReturn == Screen.WARDROBE && created
+        btn(c, "start", w * 0.16f, y, w * 0.68f, 58 * u(), if (editing) "✓ VALIDER" else "🌟 COMMENCER L'AVENTURE", Color.rgb(255, 105, 160))
     }
 
     private fun statBar(c: Canvas, label: String, value: Int, x: Float, y: Float, w: Float, color: Int) {
@@ -714,7 +832,7 @@ class GameView(ctx: Context) : View(ctx) {
         // carte idol
         rr(c, 16 * u(), 14 * u(), w - 32 * u(), 196 * u(), 24 * u(), Color.argb(215, 255, 255, 255))
         val now = SystemClock.elapsedRealtime()
-        drawIdol(c, 86 * u(), 78 * u(), u() * 0.78f, hairColor, hairStyle, outfitIdx, skin, (now / 500 % 4).toInt(), (sin(now / 320.0) * 4 * u()).toFloat())
+        drawIdol(c, 86 * u(), 78 * u(), u() * 0.78f, hairColor, hairStyle, outfitIdx, skin, (now / 500 % 4).toInt(), (sin(now / 320.0) * 4 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         textFit(c, "${STAGE_NAMES[nameIdx]}  ·  ${GROUP_NAMES[groupIdx]}", w / 2 + 42 * u(), 44 * u(), w - 190 * u(), 21 * u(), Color.rgb(150, 40, 110))
         textFit(c, "${rank()} · Niv. ${level()}", w / 2 + 42 * u(), 70 * u(), w - 190 * u(), 15 * u(), Color.rgb(120, 80, 160), false)
         textFit(c, "Jour $day · ❤ $fans fans · 🪙 $coins", w / 2 + 42 * u(), 94 * u(), w - 190 * u(), 15 * u(), Color.rgb(120, 80, 160), false)
@@ -885,7 +1003,7 @@ class GameView(ctx: Context) : View(ctx) {
         val pose = if (now - poseAt < 260) poseLane else (now / 380 % 4).toInt()
         drawIdol(c, w * 0.16f, h * 0.13f, u() * 0.62f, 4, 1, 1, 1, (pose + 1) % 4, -beatPhase * 7 * u())
         drawIdol(c, w * 0.84f, h * 0.13f, u() * 0.62f, 3, 3, 3, 2, (pose + 3) % 4, -beatPhase * 7 * u())
-        drawIdol(c, w * 0.50f, h * 0.11f, u() * 0.85f, hairColor, hairStyle, outfitIdx, skin, pose, -beatPhase * 9 * u())
+        drawIdol(c, w * 0.50f, h * 0.11f, u() * 0.85f, hairColor, hairStyle, outfitIdx, skin, pose, -beatPhase * 9 * u(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         // public lightsticks
         for (i in 0 until 14) {
             val lx = w * (0.04f + i * 0.07f)
@@ -986,7 +1104,7 @@ class GameView(ctx: Context) : View(ctx) {
         if (now % 900 < 30) burst(w * (0.2f + Random.nextFloat() * 0.6f), h * 0.30f, Color.rgb(255, 217, 61))
         rr(c, 24 * u(), 60 * u(), w - 48 * u(), h * 0.62f, 28 * u(), Color.argb(232, 255, 255, 255))
         textFit(c, "Bravo ${STAGE_NAMES[nameIdx]} ! 🎉", w / 2, 112 * u(), w - 80 * u(), 30 * u(), Color.rgb(200, 60, 140))
-        drawIdol(c, w / 2, 150 * u(), u() * 0.95f, hairColor, hairStyle, outfitIdx, skin, (now / 400 % 4).toInt(), (sin(now / 260.0) * 6 * u()).toFloat())
+        drawIdol(c, w / 2, 150 * u(), u() * 0.95f, hairColor, hairStyle, outfitIdx, skin, (now / 400 % 4).toInt(), (sin(now / 260.0) * 6 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         textFit(c, "Note : $resultGrade", w / 2, 300 * u(), w - 80 * u(), 34 * u(), Color.rgb(255, 150, 30))
         textFit(c, "Score $score · Combo max $maxCombo", w / 2, 340 * u(), w - 70 * u(), 19 * u(), Color.rgb(90, 45, 120))
         textFit(c, "Parfaits $perfects · Biens $goods · Ratés $misses", w / 2, 368 * u(), w - 70 * u(), 16 * u(), Color.rgb(130, 90, 160), false)
@@ -1002,7 +1120,7 @@ class GameView(ctx: Context) : View(ctx) {
         header(c, "Garde-robe 👗")
         val now = SystemClock.elapsedRealtime()
         rr(c, 16 * u(), 72 * u(), w - 32 * u(), 178 * u(), 24 * u(), Color.argb(220, 255, 255, 255))
-        drawIdol(c, w / 2, 108 * u(), u() * 0.82f, hairColor, hairStyle, outfitIdx, skin, (now / 500 % 4).toInt(), (sin(now / 320.0) * 4 * u()).toFloat())
+        drawIdol(c, w / 2, 108 * u(), u() * 0.82f, hairColor, hairStyle, outfitIdx, skin, (now / 500 % 4).toInt(), (sin(now / 320.0) * 4 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         textFit(c, OUTFITS[outfitIdx].name, w / 2, 238 * u(), w - 80 * u(), 18 * u(), Color.rgb(150, 40, 110))
         // couleurs de cheveux
         text(c, "Cheveux", 20 * u(), 282 * u(), 16 * u(), Color.rgb(90, 40, 120), true)
@@ -1017,7 +1135,8 @@ class GameView(ctx: Context) : View(ctx) {
             }
             buttons.add(Btn("hair$i", RectF(x, 288 * u(), x + 40 * u(), 336 * u())))
         }
-        btn(c, "hairstyle+", 20 * u(), 344 * u(), w - 40 * u(), 48 * u(), "Coiffure : ${HAIR_STYLES[hairStyle]}  ›", Color.rgb(179, 136, 255))
+        btn(c, "hairstyle+", 20 * u(), 344 * u(), (w - 48 * u()) / 2, 48 * u(), "Coiffure : ${HAIR_STYLES[hairStyle]}  ›", Color.rgb(179, 136, 255))
+        btn(c, "face", 28 * u() + (w - 48 * u()) / 2, 344 * u(), (w - 48 * u()) / 2, 48 * u(), "💄 Visage  ›", Color.rgb(255, 126, 182))
         // tenues
         val bw = (w - 48 * u()) / 2
         OUTFITS.forEachIndexed { i, o ->
@@ -1029,7 +1148,8 @@ class GameView(ctx: Context) : View(ctx) {
                 owned -> o.name
                 else -> "${o.name} · 🪙${o.price}"
             }
-            btn(c, "outfit$i", x, y, bw, 56 * u(), label, if (i == outfitIdx) Color.rgb(255, 105, 160) else o.top, if (i == outfitIdx) Color.WHITE else Color.rgb(70, 35, 100))
+            val lum = 0.299 * Color.red(o.top) + 0.587 * Color.green(o.top) + 0.114 * Color.blue(o.top)
+            btn(c, "outfit$i", x, y, bw, 56 * u(), label, if (i == outfitIdx) Color.rgb(255, 105, 160) else o.top, if (i == outfitIdx || lum < 110) Color.WHITE else Color.rgb(70, 35, 100))
         }
     }
 
@@ -1045,7 +1165,7 @@ class GameView(ctx: Context) : View(ctx) {
         rr(c, x, y, w, h, 14 * u(), Color.WHITE)
         rr(c, x + 4 * u(), y + 4 * u(), w - 8 * u(), h - 8 * u(), 11 * u(), if (owned) Color.rgb(255, 235, 246) else Color.rgb(225, 220, 235))
         if (owned) {
-            drawIdol(c, x + w / 2, y + h * 0.30f, u() * (w / 150f), def.hair, def.style, def.outfit, def.skin, idx % 4, 0f)
+            drawIdol(c, x + w / 2, y + h * 0.30f, u() * (w / 150f), def.hair, def.style, def.outfit, def.skin, idx % 4, 0f, idx % EYE_STYLES.size, idx % EYE_COLORS.size, idx % BLUSH_STYLES.size, idx % MOUTH_STYLES.size, idx % FACE_MARKS.size)
             textFit(c, def.member, x + w / 2, y + h - 30 * u(), w - 10 * u(), 16 * u(), Color.rgb(120, 45, 120))
             textFit(c, def.role, x + w / 2, y + h - 12 * u(), w - 10 * u(), 12 * u(), Color.rgb(150, 110, 170), false)
             star(c, x + w - 14 * u(), y + 16 * u(), 9 * u(), rarityColor(def.rarity))
@@ -1227,7 +1347,7 @@ class GameView(ctx: Context) : View(ctx) {
     }
 
     private fun handle(id: String) {
-        if (id.startsWith("lane")) { tapLane(id.removePrefix("lane").toInt()); return }
+        if (id.startsWith("lane")) { id.removePrefix("lane").toIntOrNull()?.let { tapLane(it) }; return }
         Sfx.blip(990.0, 70, 0.3f)
         when {
             id == "popok" -> { popup = null; popupCard = -1 }
@@ -1238,10 +1358,16 @@ class GameView(ctx: Context) : View(ctx) {
                 if (soundOn) startMenuMusic() else { music.stop(); jukeboxSong = -1 }
             }
             id == "help" -> screen = Screen.HELP
-            id == "create" -> { outfitIdx = 0; resetOnStart = false; screen = Screen.CREATE }
-            id == "newgame" -> { resetOnStart = true; screen = Screen.CREATE }
+            id == "create" -> { outfitIdx = 0; resetOnStart = false; createTab = 0; createReturn = Screen.TITLE; screen = Screen.CREATE }
+            id == "newgame" -> { resetOnStart = true; createTab = 0; createReturn = Screen.TITLE; screen = Screen.CREATE }
             id == "continue" -> screen = Screen.HUB
+            id == "tab0" -> createTab = 0
+            id == "tab1" -> createTab = 1
+            id == "face" -> { createTab = 1; createReturn = Screen.WARDROBE; screen = Screen.CREATE }
             id == "start" -> {
+                if (createReturn == Screen.WARDROBE && created) {
+                    ownedOutfits.add(outfitIdx); screen = Screen.WARDROBE; Sfx.sparkle(); save()
+                } else {
                 val fresh = !created || resetOnStart
                 created = true; resetOnStart = false
                 if (fresh) {
@@ -1255,10 +1381,11 @@ class GameView(ctx: Context) : View(ctx) {
                 screen = Screen.HUB
                 popup = "Bienvenue chez ${GROUP_NAMES[groupIdx]}, ${STAGE_NAMES[nameIdx]} ! Entraîne-toi chaque jour et monte sur scène pour gagner des fans 🌟"
                 Sfx.sparkle(); save()
+                }
             }
             id == "back" -> {
                 screen = when (screen) {
-                    Screen.CREATE -> Screen.TITLE
+                    Screen.CREATE -> createReturn
                     Screen.HELP -> if (created) Screen.HUB else Screen.TITLE
                     else -> Screen.HUB
                 }
@@ -1281,12 +1408,12 @@ class GameView(ctx: Context) : View(ctx) {
                 Sfx.sparkle(); save()
             }
             id.startsWith("act_") -> activity(id)
-            id.startsWith("play") -> startSong(id.removePrefix("play").toInt())
-            id.startsWith("locked") -> {
+            id.startsWith("play") && id.removePrefix("play").toIntOrNull() != null -> startSong(id.removePrefix("play").toInt())
+            id.startsWith("locked") && id.removePrefix("locked").toIntOrNull() != null -> {
                 val i = id.removePrefix("locked").toInt()
                 popup = "« ${Songs.list[i].title} » se débloque à ${Songs.list[i].unlockFans} fans. Encore ${Songs.list[i].unlockFans - fans} fans à gagner ❤"
             }
-            id.startsWith("juke") -> {
+            id.startsWith("juke") && id.removePrefix("juke").toIntOrNull() != null -> {
                 val i = id.removePrefix("juke").toInt()
                 if (fans < Songs.list[i].unlockFans) {
                     popup = "Cette chanson se débloque à ${Songs.list[i].unlockFans} fans ❤"
@@ -1297,7 +1424,7 @@ class GameView(ctx: Context) : View(ctx) {
                     if (soundOn) { music.volume = 0.9f; music.start(Songs.list[i], SystemClock.elapsedRealtime(), true) }
                 }
             }
-            id.startsWith("outfit") && id.length == 7 -> {
+            id.startsWith("outfit") && id.length == 7 && id[6].isDigit() -> {
                 val i = id.removePrefix("outfit").toInt()
                 if (ownedOutfits.contains(i)) { outfitIdx = i; Sfx.sparkle() }
                 else if (coins >= OUTFITS[i].price) {
@@ -1307,7 +1434,7 @@ class GameView(ctx: Context) : View(ctx) {
                 } else popup = "Il te faut ${OUTFITS[i].price} pièces pour « ${OUTFITS[i].name} ». Monte sur scène pour en gagner 🪙"
                 save()
             }
-            id.startsWith("hair") && id.length == 5 -> { hairColor = id.removePrefix("hair").toInt(); save() }
+            id.startsWith("hair") && id.length == 5 && id[4].isDigit() -> { hairColor = id.removePrefix("hair").toInt(); save() }
             id == "hairstyle+" -> { hairStyle = cycle(hairStyle, 1, HAIR_STYLES.size); save() }
             id == "pull" -> {
                 if (coins < 80) { popup = "Un paquet coûte 80 pièces. Monte sur scène pour en gagner 🪙" }
@@ -1330,7 +1457,7 @@ class GameView(ctx: Context) : View(ctx) {
                     Sfx.sparkle(); save()
                 }
             }
-            id.startsWith("quest") -> {
+            id.startsWith("quest") && id.removePrefix("quest").toIntOrNull() != null -> {
                 val i = id.removePrefix("quest").toInt()
                 val q = quests()[i]
                 if (!claimedQuests.contains(i) && q.progress() >= q.target) {
@@ -1353,20 +1480,33 @@ class GameView(ctx: Context) : View(ctx) {
             id == "skin-" -> skin = cycle(skin, -1, SKINS.size)
             id == "outfit+" -> outfitIdx = cycle(outfitIdx, 1, 2)
             id == "outfit-" -> outfitIdx = cycle(outfitIdx, -1, 2)
+            id == "eyes+" -> eyeStyle = cycle(eyeStyle, 1, EYE_STYLES.size)
+            id == "eyes-" -> eyeStyle = cycle(eyeStyle, -1, EYE_STYLES.size)
+            id == "eyec+" -> eyeColor = cycle(eyeColor, 1, EYE_COLORS.size)
+            id == "eyec-" -> eyeColor = cycle(eyeColor, -1, EYE_COLORS.size)
+            id == "blush+" -> blushStyle = cycle(blushStyle, 1, BLUSH_STYLES.size)
+            id == "blush-" -> blushStyle = cycle(blushStyle, -1, BLUSH_STYLES.size)
+            id == "mouth+" -> mouthStyle = cycle(mouthStyle, 1, MOUTH_STYLES.size)
+            id == "mouth-" -> mouthStyle = cycle(mouthStyle, -1, MOUTH_STYLES.size)
+            id == "mark+" -> faceMark = cycle(faceMark, 1, FACE_MARKS.size)
+            id == "mark-" -> faceMark = cycle(faceMark, -1, FACE_MARKS.size)
         }
+        if (screen == Screen.CREATE && created) save()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val action = event.actionMasked
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             val idx = event.actionIndex
-            val x = event.getX(idx); val y = event.getY(idx)
+            val x = event.getX(idx)
+            val scaleY = if (height > 0) ((height - insetTop - insetBottom) / height.toFloat()).coerceIn(0.7f, 1f) else 1f
+            val y = (event.getY(idx) - insetTop) / scaleY
             val candidates = buttons.reversed()
             for (b in candidates) {
                 if (b.r.contains(x, y)) {
                     if (pendingEvent >= 0 && !b.id.startsWith("event")) continue
                     if (popup != null && b.id != "popok") continue
-                    handle(b.id)
+                    try { handle(b.id) } catch (e: Exception) { }
                     break
                 }
             }
