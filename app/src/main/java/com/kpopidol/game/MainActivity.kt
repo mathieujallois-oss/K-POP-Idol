@@ -512,6 +512,9 @@ class GameView(ctx: Context) : View(ctx) {
     private var resetOnStart = false
     // Mini-jeux
     private var miniPlays = 0; private var miniWins = 0; private var idolPoints = 0
+    private var miniStreak = 0; private var miniBestStreak = 0; private var groupBond = 0
+    private var miniChallenges = 0; private var challengeDoneDay = 0
+    private var miniReaction = ""; private var miniReactionAt = 0L; private var miniCheered = false
     private var bestMini = IntArray(10)
     private var miniIdx = 0; private var miniScore = 0; private var miniRound = 0
     private var miniDone = false; private var miniMessage = ""
@@ -674,6 +677,9 @@ class GameView(ctx: Context) : View(ctx) {
             charisma = prefs.getInt("charisma", 10); style = prefs.getInt("style", 10)
             plays = prefs.getInt("plays", 0); pulls = prefs.getInt("pulls", 0); activities = prefs.getInt("activities", 0)
             miniPlays = prefs.getInt("miniPlays", 0); miniWins = prefs.getInt("miniWins", 0); idolPoints = prefs.getInt("idolPoints", 0)
+            miniStreak = prefs.getInt("miniStreak", 0); miniBestStreak = prefs.getInt("miniBestStreak", 0)
+            groupBond = prefs.getInt("groupBond", 0); miniChallenges = prefs.getInt("miniChallenges", 0)
+            challengeDoneDay = prefs.getInt("challengeDoneDay", 0)
             mathRightTotal = prefs.getInt("mathRight", 0); mathAnsweredTotal = prefs.getInt("mathAnswered", 0)
             tourRightTotal = prefs.getInt("tourRight", 0); tourAnsweredTotal = prefs.getInt("tourAnswered", 0)
             prefs.getString("bestMini", "")?.split(",")?.forEachIndexed { i, v -> if (i < bestMini.size) bestMini[i] = v.toIntOrNull() ?: 0 }
@@ -697,6 +703,9 @@ class GameView(ctx: Context) : View(ctx) {
                 .putInt("vocal", vocal).putInt("dance", dance).putInt("charisma", charisma).putInt("style", style)
                 .putInt("plays", plays).putInt("pulls", pulls).putInt("activities", activities)
                 .putInt("miniPlays", miniPlays).putInt("miniWins", miniWins).putInt("idolPoints", idolPoints)
+                .putInt("miniStreak", miniStreak).putInt("miniBestStreak", miniBestStreak)
+                .putInt("groupBond", groupBond).putInt("miniChallenges", miniChallenges)
+                .putInt("challengeDoneDay", challengeDoneDay)
                 .putInt("mathRight", mathRightTotal).putInt("mathAnswered", mathAnsweredTotal)
                 .putInt("tourRight", tourRightTotal).putInt("tourAnswered", tourAnsweredTotal)
                 .putString("bestMini", bestMini.joinToString(","))
@@ -1049,7 +1058,7 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "📸 v2.1 PHOTO IDOL · mini-jeux = points d'idol · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "🎮 v2.2 MINI-JEUX CONNECTÉS · défi, copines, stats · sans pub", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
@@ -1159,7 +1168,9 @@ class GameView(ctx: Context) : View(ctx) {
             btn(c, m.first, x, y, mw, 52 * u(), m.second, Color.rgb(122, 82, 200))
         }
         val thirdW = (w - 48 * u()) / 3
-        btn(c, "minigames", 16 * u(), 662 * u(), thirdW, 56 * u(), "🎮 MINI-JEUX", Color.rgb(255, 170, 40), Color.WHITE, "+points d'idol ⭐")
+        val challenge = miniDefs()[dailyChallengeIdx()]
+        btn(c, "minigames", 16 * u(), 662 * u(), thirdW, 56 * u(), "🎮 MINI-JEUX", Color.rgb(255, 170, 40), Color.WHITE,
+            if (challengeDoneDay == day) "Défi du jour ✓ · série 🔥$miniStreak" else "Défi : ${challenge.icon} ${challenge.title}")
         btn(c, "karaoke", 24 * u() + thirdW, 662 * u(), thirdW, 56 * u(), "🎤 CHANTER", Color.rgb(255, 105, 160), Color.WHITE, "Filtre K-pop")
         btn(c, "photo", 32 * u() + thirdW * 2, 662 * u(), thirdW, 56 * u(), "📸 PHOTO IDOL", Color.rgb(122, 82, 200), Color.WHITE, "Selfie en star")
         if (energy == 0) {
@@ -1490,7 +1501,10 @@ class GameView(ctx: Context) : View(ctx) {
         Quest("Gagner 3 mini-jeux", 3, 400) { miniWins },
         Quest("Réussir 30 questions 🎓", 30, 350) { mathRightTotal },
         Quest("Trouver 20 capitales 🌍", 20, 350) { tourRightTotal },
-        Quest("Gagner 500 points d'idol ⭐", 500, 400) { idolPoints }
+        Quest("Gagner 500 points d'idol ⭐", 500, 400) { idolPoints },
+        Quest("Enchaîner 3 victoires mini-jeux 🔥", 3, 450) { miniBestStreak },
+        Quest("Réussir 3 défis du jour 🎮", 3, 600) { miniChallenges },
+        Quest("Amitié du groupe niveau 30 💗", 30, 500) { groupBond }
     )
 
     private fun drawQuests(c: Canvas) {
@@ -1502,16 +1516,16 @@ class GameView(ctx: Context) : View(ctx) {
             val prog = min(q.progress(), q.target)
             val done = q.progress() >= q.target
             val claimed = claimedQuests.contains(i)
-            rr(c, 16 * u(), y, w - 32 * u(), 40 * u(), 16 * u(), Color.argb(225, 255, 255, 255))
-            textFit(c, q.label, 28 * u() + (w - 190 * u()) / 2, y + 18 * u(), w - 190 * u(), 15 * u(), Color.rgb(90, 45, 120))
-            rr(c, 28 * u(), y + 24 * u(), w - 190 * u(), 8 * u(), 4 * u(), Color.argb(80, 160, 130, 200))
-            rr(c, 28 * u(), y + 24 * u(), (w - 190 * u()) * prog / q.target.toFloat(), 8 * u(), 4 * u(), Color.rgb(255, 126, 182))
+            rr(c, 16 * u(), y, w - 32 * u(), 36 * u(), 15 * u(), Color.argb(225, 255, 255, 255))
+            textFit(c, q.label, 28 * u() + (w - 190 * u()) / 2, y + 16 * u(), w - 190 * u(), 14 * u(), Color.rgb(90, 45, 120))
+            rr(c, 28 * u(), y + 22 * u(), w - 190 * u(), 7 * u(), 4 * u(), Color.argb(80, 160, 130, 200))
+            rr(c, 28 * u(), y + 22 * u(), (w - 190 * u()) * prog / q.target.toFloat(), 7 * u(), 4 * u(), Color.rgb(255, 126, 182))
             when {
-                claimed -> textFit(c, "✓ Fait", w - 70 * u(), y + 26 * u(), 96 * u(), 16 * u(), Color.rgb(90, 170, 110))
-                done -> btn(c, "quest$i", w - 122 * u(), y + 3 * u(), 96 * u(), 34 * u(), "🪙${q.reward}", Color.rgb(255, 170, 40))
-                else -> textFit(c, "🪙${q.reward}", w - 70 * u(), y + 26 * u(), 96 * u(), 16 * u(), Color.rgb(170, 140, 190))
+                claimed -> textFit(c, "✓ Fait", w - 70 * u(), y + 24 * u(), 96 * u(), 15 * u(), Color.rgb(90, 170, 110))
+                done -> btn(c, "quest$i", w - 122 * u(), y + 2 * u(), 96 * u(), 32 * u(), "🪙${q.reward}", Color.rgb(255, 170, 40))
+                else -> textFit(c, "🪙${q.reward}", w - 70 * u(), y + 24 * u(), 96 * u(), 15 * u(), Color.rgb(170, 140, 190))
             }
-            y += 44 * u()
+            y += 39 * u()
         }
     }
 
@@ -1548,11 +1562,9 @@ class GameView(ctx: Context) : View(ctx) {
             "❤ Plus tu chantes bien, plus tu gagnes de fans. Débloque de nouvelles chansons et deviens une star.",
             "👗 Achète des tenues, collectionne les photocards de tes copines du groupe.",
             "🌙 Quand tu es fatiguée, dors : un nouveau jour commence, avec parfois une surprise !",
-            "🎮 Dans Mini-jeux, 10 petits jeux gratuits : cœurs, mémoire, danse Simon, quiz, bubble tea…",
-            "🌍 Tournée mondiale : regarde les capitales sur la carte, elles disparaissent, puis touche le bon point pour le concert. Points, pièces et fans à chaque capitale retrouvée !",
-            "🎓 École des stars : choisis ×, +, −, ÷, le mélange maths ou la culture générale. 10 questions, une astuce ou une explication après chaque réponse, des points, des pièces et des fans à gagner. Une idol intelligente brille encore plus !",
+            "🎮 Mini-jeux connectés : 10 jeux gratuits avec une copine qui t'encourage (touche-la !). Chaque partie donne points d'idol, pièces, fans, XP, une stat (Chant, Danse, Charme ou Style) et de l'amitié du groupe 💗. Enchaîne les victoires pour la série 🔥, relève le défi du jour 🏆 pour un gros bonus, puis passe au jeu suivant avec Suivant ▶.",
+            "🎓 École des stars (maths ×+−÷, culture générale) et 🌍 Tournée mondiale (capitales vues puis cachées) rendent ton idol intelligente et voyageuse, avec astuces et anecdotes.",
             "🎤 Dans Chanter, chante les paroles faciles sur l'instrumental : le filtre K-pop Star garde ta vraie voix, la recale juste sur la chanson et ajoute les harmonies du groupe. Écoute la chanson jusqu'au bout : Muse juge alors ton niveau. Ta voix reste dans le téléphone. Casque conseillé !",
-            "⭐ Chaque mini-jeu terminé ajoute des points d'idol, des pièces, des fans et de l'XP à ta carrière.",
             "📸 Dans Photo Idol, prends ou choisis un selfie : filtre beauté, fond de scène, accessoire et photocard, tout reste dans le téléphone.",
             "💗 Ici, pas de méchants : que de la musique, de l'amitié et des paillettes."
         )
@@ -2142,40 +2154,70 @@ class GameView(ctx: Context) : View(ctx) {
 
 
     // ----- Mini-jeux -----
-    private data class MiniDef(val title: String, val icon: String, val desc: String, val color: Int, val winScore: Int)
-    private fun miniDefs() = listOf(
-        MiniDef("Cœurs en folie", "💗", "Touche le cœur, 20 secondes", Color.rgb(255,105,160), 12),
-        MiniDef("Mémoire photocards", "🃏", "Retrouve les 6 paires", Color.rgb(179,136,255), 6),
-        MiniDef("Danse Simon", "💃", "Reproduis la choré", Color.rgb(126,200,255), 5),
-        MiniDef("Quiz K-pop", "❓", "5 questions tout douces", Color.rgb(255,170,40), 4),
-        MiniDef("Notes surprises", "🎵", "Attrape les notes, 20 secondes", Color.rgb(94,200,170), 12),
-        MiniDef("Bubble tea", "🧋", "Prépare 3 recettes dans l'ordre", Color.rgb(255,150,110), 3),
-        MiniDef("Étoile cachée", "⭐", "Trouve l'étoile en 5 manches", Color.rgb(255,193,7), 300),
-        MiniDef("Rythme éclair", "⚡", "Touche dans la zone rose, 10 fois", Color.rgb(240,110,200), 500),
-        MiniDef("École des stars", "🎓", "Maths ×+−÷ et culture G !", Color.rgb(80,170,255), 70),
-        MiniDef("Tournée mondiale", "🌍", "Capitales vues puis cachées !", Color.rgb(60,190,170), 80)
+    private data class MiniDef(
+        val title: String, val icon: String, val desc: String, val color: Int, val winScore: Int,
+        val stat: String, val coach: String, val intro: String
     )
+    private fun miniDefs() = listOf(
+        MiniDef("Cœurs en folie", "💗", "Touche le cœur, 20 secondes", Color.rgb(255,105,160), 12, "Charme", "Mina", "Les fans t'envoient plein de cœurs, attrape-les !"),
+        MiniDef("Mémoire photocards", "🃏", "Retrouve les 6 paires", Color.rgb(179,136,255), 6, "Style", "Yuna", "Je connais toutes nos photocards par cœur !"),
+        MiniDef("Danse Simon", "💃", "Reproduis la choré", Color.rgb(126,200,255), 5, "Danse", "Rin", "Regarde bien mes pas, puis danse avec moi !"),
+        MiniDef("Quiz K-pop", "❓", "5 questions tout douces", Color.rgb(255,170,40), 4, "Charme", "Sora", "Une vraie idol connaît son univers !"),
+        MiniDef("Notes surprises", "🎵", "Attrape les notes, 20 secondes", Color.rgb(94,200,170), 12, "Chant", "Hana", "Écoute, les notes arrivent en chantant !"),
+        MiniDef("Bubble tea", "🧋", "Prépare 3 recettes dans l'ordre", Color.rgb(255,150,110), 3, "Charme", "Mina", "Un bubble tea pour chaque copine du groupe !"),
+        MiniDef("Étoile cachée", "⭐", "Trouve l'étoile en 5 manches", Color.rgb(255,193,7), 300, "Style", "Yuna", "L'étoile du prochain concert est cachée…"),
+        MiniDef("Rythme éclair", "⚡", "Touche dans la zone rose, 10 fois", Color.rgb(240,110,200), 500, "Danse", "Rin", "Sens le rythme, comme sur scène !"),
+        MiniDef("École des stars", "🎓", "Maths ×+−÷ et culture G !", Color.rgb(80,170,255), 70, "Charme", "Sora", "Une idol intelligente brille encore plus !"),
+        MiniDef("Tournée mondiale", "🌍", "Capitales vues puis cachées !", Color.rgb(60,190,170), 80, "Charme", "Hana", "Notre tournée passe par toutes ces capitales !")
+    )
+    private fun dailyChallengeIdx(): Int = ((day * 7 + groupIdx * 3 + 2) % miniDefs().size + miniDefs().size) % miniDefs().size
+    private fun miniStatGain(stat: String, gain: Int) {
+        when (stat) {
+            "Chant" -> vocal += gain
+            "Danse" -> dance += gain
+            "Style" -> style += gain
+            else -> charisma += gain
+        }
+    }
     private fun drawMinigames(c: Canvas) {
         val w = width.toFloat()
         background(c, Color.rgb(255,214,232), Color.rgb(179,181,255))
         header(c, "Mini-jeux 🎮")
-        textFit(c, "⭐ $idolPoints points d'idol · $miniWins victoire(s) · $miniPlays partie(s)", w / 2, 82 * u(), w - 32 * u(), 15 * u(), Color.rgb(110,50,130))
-        val defs = miniDefs(); val bw = (w - 56 * u()) / 3
+        textFit(c, "⭐ $idolPoints pts · 🔥 série $miniStreak · 💗 amitié $groupBond · $miniWins victoire(s)", w / 2, 80 * u(), w - 28 * u(), 15 * u(), Color.rgb(110,50,130))
+        val defs = miniDefs()
+        val chIdx = dailyChallengeIdx(); val ch = defs[chIdx]; val chDone = challengeDoneDay == day
+        // Défi du jour : un mini-jeu différent chaque jour de carrière, gros bonus à la clé.
+        rr(c, 16 * u(), 92 * u(), w - 32 * u(), 52 * u(), 20 * u(), if (chDone) Color.rgb(120, 205, 150) else Color.rgb(255, 170, 40))
+        textFit(c, if (chDone) "🏆 Défi du jour réussi : ${ch.icon} ${ch.title} ✓"
+                   else "🏆 DÉFI DU JOUR : ${ch.icon} ${ch.title} · bonus +50 🪙 +30 fans",
+            w / 2, 116 * u(), w - 48 * u(), 16 * u(), Color.WHITE)
+        textFit(c, if (chDone) "Reviens demain pour un nouveau défi 🌙" else "Touche ici pour relever le défi avec ${ch.coach} !",
+            w / 2, 136 * u(), w - 48 * u(), 13 * u(), Color.WHITE, false)
+        if (!chDone) buttons.add(Btn("minichallenge", RectF(16 * u(), 92 * u(), w - 16 * u(), 144 * u())))
+        val bw = (w - 56 * u()) / 3
         defs.forEachIndexed { i, d ->
-            val x = 16 * u() + (i % 3) * (bw + 12 * u()); val y = 96 * u() + (i / 3) * 126 * u()
-            rr(c, x, y, bw, 116 * u(), 22 * u(), Color.argb(235,255,255,255))
-            paint.color = d.color; c.drawCircle(x + bw/2, y + 28*u(), 22*u(), paint)
-            textFit(c, d.icon, x + bw/2, y + 37*u(), 40*u(), 23*u(), Color.WHITE)
-            textFit(c, d.title, x + bw/2, y + 66*u(), bw - 12*u(), 15*u(), Color.rgb(90,35,120))
-            wrap(c, d.desc, x + bw/2, y + 82*u(), bw - 14*u(), 10*u(), Color.rgb(130,100,160))
-            textFit(c, if (bestMini[i] > 0) "Record : ${bestMini[i]}" else "▶ JOUER", x + bw/2, y + 108*u(), bw - 12*u(), 12*u(), d.color)
-            buttons.add(Btn("mini$i", RectF(x, y, x+bw, y+116*u())))
+            val x = 16 * u() + (i % 3) * (bw + 12 * u()); val y = 154 * u() + (i / 3) * 112 * u()
+            rr(c, x, y, bw, 104 * u(), 22 * u(), Color.argb(235,255,255,255))
+            if (i == chIdx && !chDone) {
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 3 * u(); paint.color = Color.rgb(255, 170, 40)
+                c.drawRoundRect(RectF(x, y, x + bw, y + 104 * u()), 22 * u(), 22 * u(), paint)
+                paint.style = Paint.Style.FILL
+                textFit(c, "🏆 DÉFI", x + bw - 30 * u(), y + 18 * u(), 56 * u(), 11 * u(), Color.rgb(230, 130, 20))
+            }
+            paint.color = d.color; c.drawCircle(x + bw/2, y + 24*u(), 19*u(), paint)
+            textFit(c, d.icon, x + bw/2, y + 32*u(), 36*u(), 20*u(), Color.WHITE)
+            textFit(c, d.title, x + bw/2, y + 58*u(), bw - 10*u(), 14*u(), Color.rgb(90,35,120))
+            textFit(c, "avec ${d.coach} · +${d.stat}", x + bw/2, y + 76*u(), bw - 10*u(), 11*u(), Color.rgb(190,90,150), false)
+            textFit(c, if (bestMini[i] > 0) "Record : ${bestMini[i]}" else "▶ JOUER", x + bw/2, y + 95*u(), bw - 10*u(), 12*u(), d.color)
+            buttons.add(Btn("mini$i", RectF(x, y, x+bw, y+104*u())))
         }
-        textFit(c, "🎓 École : $mathRightTotal/$mathAnsweredTotal · 🌍 Capitales : $tourRightTotal/$tourAnsweredTotal", w / 2, 618 * u(), w - 32 * u(), 15 * u(), Color.rgb(60,110,180))
+        textFit(c, "🎓 École : $mathRightTotal/$mathAnsweredTotal · 🌍 Capitales : $tourRightTotal/$tourAnsweredTotal · 🏆 Défis : $miniChallenges", w / 2, 620 * u(), w - 28 * u(), 14 * u(), Color.rgb(60,110,180))
+        textFit(c, "Chaque jeu fait progresser ta carrière et l'amitié du groupe 💗", w / 2, 644 * u(), w - 28 * u(), 13 * u(), Color.rgb(130,100,160), false)
     }
     private fun startMini(i: Int) {
         if (i !in 0..9) return
         miniIdx = i; miniScore = 0; miniRound = 0; miniDone = false; miniMessage = ""
+        miniReaction = miniDefs()[i].intro; miniReactionAt = SystemClock.elapsedRealtime(); miniCheered = false
         miniStart = SystemClock.elapsedRealtime(); miniTarget = Random.nextInt(12); miniTargetAt = miniStart
         miniPlays++
         when (i) {
@@ -2199,21 +2241,63 @@ class GameView(ctx: Context) : View(ctx) {
         miniDone = true
         val def = miniDefs()[miniIdx]
         val won = miniScore >= def.winScore
-        if (won) miniWins++
+        if (won) {
+            miniWins++; miniStreak++
+            if (miniStreak > miniBestStreak) miniBestStreak = miniStreak
+        } else miniStreak = 0
         if (miniScore > bestMini[miniIdx]) bestMini[miniIdx] = miniScore
-        val coinGain = (15 + miniScore * 2).coerceAtMost(90)
-        val fanGain = if (won) 20 + miniScore else 5
-        val pointGain = 10 + miniScore.coerceAtMost(200) / 2 + if (won) 25 else 0
+        var coinGain = (15 + miniScore * 2).coerceAtMost(90)
+        var fanGain = if (won) 20 + miniScore else 5
+        var pointGain = 10 + miniScore.coerceAtMost(200) / 2 + if (won) 25 else 0
+        // Interaction carrière : le mini-jeu entraîne la stat liée et soude le groupe.
+        val statGain = if (won) 4 else 2
+        miniStatGain(def.stat, statGain)
+        val bondGain = if (won) 3 else 1
+        groupBond += bondGain
+        // Interaction défi du jour : bonus une fois par jour de carrière.
+        val challengeBonus = miniIdx == dailyChallengeIdx() && challengeDoneDay != day
+        if (challengeBonus) {
+            challengeDoneDay = day; miniChallenges++
+            coinGain += 50; fanGain += 30; pointGain += 20
+        }
         idolPoints += pointGain
         coins += coinGain; fans += fanGain; mood = min(100, mood + 5); xp += 8 + pointGain / 10
+        val fanNote = when {
+            won && miniStreak >= 3 -> "Les fans crient ton nom, série de $miniStreak victoires ! 🔥"
+            won -> "${def.coach} te serre dans ses bras : « On a gagné ensemble ! » 💗"
+            else -> "${def.coach} sourit : « On réessaie, je crois en toi ! » 🌱"
+        }
+        val gains = "+$pointGain pts ⭐ · +$coinGain 🪙 · +$fanGain fans · ${def.stat} +$statGain · Amitié +$bondGain" +
+            if (challengeBonus) " · 🏆 DÉFI DU JOUR RÉUSSI !" else ""
         miniMessage = if (miniIdx == 9) {
             val verdict = when { tourRight >= 7 -> "Reine de la tournée mondiale ! 👑"; tourRight >= 5 -> "Super voyageuse de star ! ✈"; tourRight >= 3 -> "Beau voyage, continue ! 🌍"; else -> "La carte va devenir ton amie ! 🌱" }
-            "$verdict $tourRight/8 capitales · série max $tourBestStreak · +$pointGain pts d'idol ⭐, +$coinGain pièces, +$fanGain fans"
+            "$verdict $tourRight/8 capitales · série max $tourBestStreak. $fanNote $gains"
         } else if (miniIdx == 8) {
             val verdict = when { mathRight >= 9 -> "Idol très intelligente ! 👑"; mathRight >= 7 -> "Super cerveau de star ! 🌟"; mathRight >= 5 -> "Beau progrès ! 💗"; else -> "Continue, tu vas y arriver ! 🌱" }
-            "$verdict $mathRight/10 réponses · série max $mathBestStreak · +$pointGain pts d'idol ⭐, +$coinGain pièces, +$fanGain fans"
-        } else if (won) "Bravo, victoire ! 🏆 +$pointGain pts d'idol ⭐, +$coinGain pièces, +$fanGain fans" else "Bien joué ! +$pointGain pts d'idol ⭐, +$coinGain pièces, +$fanGain fans"
+            "$verdict $mathRight/10 réponses · série max $mathBestStreak. $fanNote $gains"
+        } else if (won) "Bravo, victoire ! 🏆 $fanNote $gains"
+        else "Bien joué ! $fanNote $gains"
+        miniReaction = if (won) "On a gagné, ${STAGE_NAMES[nameIdx]} ! 🎉" else "Ce n'est que partie remise 💗"
+        miniReactionAt = SystemClock.elapsedRealtime()
         burst(width/2f, height*0.35f, def.color); Sfx.coin(); save()
+    }
+    private fun cheerMini() {
+        // Toucher la copine qui encourage : interaction douce, un coup de cœur par partie.
+        val def = miniDefs()[miniIdx]
+        val phrases = listOf(
+            "${def.coach} : « Tu es la meilleure, ${STAGE_NAMES[nameIdx]} ! » 💗",
+            "${def.coach} : « Respire, souris, et brille ! ✨ »",
+            "${def.coach} : « Les fans t'adorent, continue ! ❤ »",
+            "${def.coach} : « Ensemble, on est invincibles ! 🌟 »"
+        )
+        miniReaction = phrases[(miniPlays + miniScore) % phrases.size]
+        miniReactionAt = SystemClock.elapsedRealtime()
+        if (!miniCheered && !miniDone) {
+            miniCheered = true
+            mood = min(100, mood + 2)
+            burst(54 * u(), height - 92 * u(), Color.rgb(255, 105, 160))
+            Sfx.sparkle(); save()
+        }
     }
     private fun miniHeader(c: Canvas, info: String) {
         val def = miniDefs()[miniIdx]
@@ -2221,11 +2305,34 @@ class GameView(ctx: Context) : View(ctx) {
         header(c, "${def.icon} ${def.title}")
         textFit(c, info, width/2f, 84*u(), width-32*u(), 16*u(), Color.rgb(110,50,130))
         if (miniDone) {
-            rr(c, 24*u(), height*0.62f, width-48*u(), 150*u(), 24*u(), Color.WHITE)
-            textFit(c, "Score : $miniScore", width/2f, height*0.62f+42*u(), width-70*u(), 26*u(), Color.rgb(200,60,140))
-            wrap(c, miniMessage, width/2f, height*0.62f+74*u(), width-84*u(), 16*u(), Color.rgb(90,45,120))
-            btn(c, "miniagain", 34*u(), height*0.62f+104*u(), (width-82*u())/2, 46*u(), "↻ Rejouer", Color.rgb(255,105,160))
-            btn(c, "minilist", 48*u()+(width-82*u())/2, height*0.62f+104*u(), (width-82*u())/2, 46*u(), "🎮 Jeux", Color.rgb(122,82,200))
+            val cardY = height * 0.52f
+            rr(c, 24*u(), cardY, width-48*u(), 232*u(), 24*u(), Color.WHITE)
+            textFit(c, "Score : $miniScore", width/2f, cardY+38*u(), width-70*u(), 26*u(), Color.rgb(200,60,140))
+            wrap(c, miniMessage, width/2f, cardY+66*u(), width-80*u(), 14*u(), Color.rgb(90,45,120))
+            val bw3 = (width - 96*u()) / 3
+            btn(c, "miniagain", 24*u(), cardY+174*u(), bw3, 46*u(), "↻ Rejouer", Color.rgb(255,105,160))
+            btn(c, "mininext", 36*u()+bw3, cardY+174*u(), bw3, 46*u(), "Suivant ▶", Color.rgb(255,170,40))
+            btn(c, "minilist", 48*u()+bw3*2, cardY+174*u(), bw3, 46*u(), "🎮 Jeux", Color.rgb(122,82,200))
+        } else {
+            // Copine du groupe qui encourage pendant la partie : touche-la !
+            val now = SystemClock.elapsedRealtime()
+            val ratio = if (def.winScore > 0) miniScore.toFloat() / def.winScore else 0f
+            val speech = when {
+                now - miniReactionAt < 4200 && miniReaction.isNotEmpty() -> miniReaction
+                ratio >= 1f -> "${def.coach} : « Victoire en vue, fonce ! 🏆 »"
+                ratio >= 0.55f -> "${def.coach} : « Tu y es presque, continue ! ✨ »"
+                ratio > 0f -> "${def.coach} : « Beau début, je te regarde ! 💗 »"
+                else -> "${def.coach} : « ${def.intro} »"
+            }
+            val ribbonY = height - 86*u()
+            rr(c, 16*u(), ribbonY, width-32*u(), 70*u(), 22*u(), Color.argb(232,255,255,255))
+            val coachHair = (miniIdx * 3 + 1) % HAIR_COLORS.size
+            val coachOutfit = miniIdx % OUTFITS.size
+            drawIdol(c, 52*u(), ribbonY + 30*u(), u()*0.34f, coachHair, miniIdx % HAIR_STYLES.size, coachOutfit, miniIdx % SKINS.size,
+                (now / 450 % 4).toInt(), (sin(now / 300.0) * 3 * u()).toFloat())
+            wrap(c, speech, width/2f + 34*u(), ribbonY + 25*u(), width - 132*u(), 13*u(), Color.rgb(90,45,120))
+            textFit(c, "+${def.stat} à gagner · touche ${def.coach} 💗", width/2f + 34*u(), ribbonY + 62*u(), width - 132*u(), 12*u(), Color.rgb(190,90,150), false)
+            buttons.add(Btn("miniidol", RectF(16*u(), ribbonY, width-16*u(), ribbonY+70*u())))
         }
     }
     private fun gridButtons(c: Canvas, cols: Int, rows: Int, top: Float, cellH: Float, labels: List<String>, colors: List<Int>) {
@@ -2761,6 +2868,7 @@ class GameView(ctx: Context) : View(ctx) {
                     ownedOutfits = mutableSetOf(0, 1); cardCounts = IntArray(CARDS.size)
                     bestScores = IntArray(Songs.list.size); plays = 0; pulls = 0; activities = 0
                     claimedQuests = mutableSetOf(); miniPlays = 0; miniWins = 0; idolPoints = 0; bestMini = IntArray(10); mathRightTotal = 0; mathAnsweredTotal = 0; tourRightTotal = 0; tourAnsweredTotal = 0
+                    miniStreak = 0; miniBestStreak = 0; groupBond = 0; miniChallenges = 0; challengeDoneDay = 0
                 }
                 ownedOutfits.add(outfitIdx)
                 screen = Screen.HUB
@@ -2827,9 +2935,12 @@ class GameView(ctx: Context) : View(ctx) {
             id == "kara_play" -> if (karaState == 4 || karaState == 6) playTake()
             id == "kara_stopplay" -> { voicePlayer.stop(); music.stop(); karaState = 4 }
             id == "kara_wait" -> { }
-            id.startsWith("mini") && id.removePrefix("mini").toIntOrNull() != null -> startMini(id.removePrefix("mini").toInt())
+            id == "minichallenge" -> startMini(dailyChallengeIdx())
+            id == "miniidol" -> cheerMini()
             id == "miniagain" -> startMini(miniIdx)
+            id == "mininext" -> startMini((miniIdx + 1) % miniDefs().size)
             id == "minilist" -> screen = Screen.MINIGAMES
+            id.startsWith("mini") && id.removePrefix("mini").toIntOrNull() != null -> startMini(id.removePrefix("mini").toInt())
             id.startsWith("mgcell") -> miniCell(id.removePrefix("mgcell").toIntOrNull() ?: -1)
             id.startsWith("mgchoice") -> miniChoice(id.removePrefix("mgchoice").toIntOrNull() ?: -1)
             id.startsWith("mgmode") -> startMathMode(id.removePrefix("mgmode").toIntOrNull() ?: -1)
@@ -2934,7 +3045,7 @@ class GameView(ctx: Context) : View(ctx) {
             for (b in buttons.reversed()) {
                 if (popup != null && b.id != "popok") continue
                 if (screen == Screen.KARAOKE && karaState == 6 && b.id !in listOf("kara_play", "kara_record", "back")) continue
-                if (screen == Screen.MINI_PLAY && miniDone && b.id !in listOf("miniagain", "minilist", "back")) continue
+                if (screen == Screen.MINI_PLAY && miniDone && b.id !in listOf("miniagain", "mininext", "minilist", "back")) continue
                 if (popup == null && pendingEvent >= 0 && !b.id.startsWith("event")) continue
                 val hit = RectF(b.r.left - pad, b.r.top - pad, b.r.right + pad, b.r.bottom + pad)
                 if (hit.contains(x, y)) {
