@@ -509,7 +509,7 @@ class MainActivity : Activity() {
 
 // ---------- Jeu ----------
 
-enum class Screen { TITLE, CREATE, HUB, STAGE_SELECT, RHYTHM, RESULT, WARDROBE, CARDS, QUESTS, JUKEBOX, HELP, MINIGAMES, MINI_PLAY, KARAOKE, PHOTO, IDOL3D }
+enum class Screen { TITLE, CREATE, HUB, STAGE_SELECT, RHYTHM, RESULT, WARDROBE, CARDS, QUESTS, JUKEBOX, HELP, MINIGAMES, MINI_PLAY, KARAOKE, PHOTO }
 
 data class Btn(val id: String, val r: RectF)
 data class RNote(val time: Double, val lane: Int, var judged: Boolean = false, var hit: Boolean = false)
@@ -654,15 +654,6 @@ class GameView(ctx: Context) : View(ctx) {
     private var photoBitmap: Bitmap? = null
     private var photoFilter = 0; private var photoAccessory = 0; private var photoBg = 0
     private var photoMessage = ""
-    // Idol 3D logicielle (v3.2) : maillage polygonal, rotation au doigt.
-    private val idol3d = Idol3DRenderer()
-    private var preview3d = true
-    private var idol3dYaw = 0.35f; private var idol3dPitch = 0.06f
-    private var idol3dAuto = true; private var idol3dDance = true; private var idol3dGroup = false
-    private var idol3dPoseIdx = 0; private var idol3dZoom = 1f
-    private var idol3dReturn = Screen.HUB
-    private var drag3d = false; private var dragStartX = 0f; private var dragStartY = 0f
-    private var dragStartYaw = 0f; private var dragStartPitch = 0f
 
     private val events = listOf(
         Triple("Ta copine du groupe a le trac avant le cours de danse.", "L'encourager ♥", "Danser avec elle"),
@@ -705,7 +696,6 @@ class GameView(ctx: Context) : View(ctx) {
             Screen.MINI_PLAY -> { screen = Screen.MINIGAMES; true }
             Screen.KARAOKE -> { closeKaraoke(); true }
             Screen.PHOTO -> { screen = Screen.HUB; true }
-            Screen.IDOL3D -> { screen = idol3dReturn; true }
             else -> { screen = if (created) Screen.HUB else Screen.TITLE; true }
         }
     }
@@ -777,10 +767,6 @@ class GameView(ctx: Context) : View(ctx) {
             tourRightTotal = prefs.getInt("tourRight", 0); tourAnsweredTotal = prefs.getInt("tourAnswered", 0)
             prefs.getString("bestMini", "")?.split(",")?.forEachIndexed { i, v -> if (i < bestMini.size) bestMini[i] = v.toIntOrNull() ?: 0 }
             soundOn = prefs.getBoolean("sound", true)
-            preview3d = prefs.getBoolean("preview3d", true)
-            idol3dAuto = prefs.getBoolean("idol3dAuto", true)
-            idol3dDance = prefs.getBoolean("idol3dDance", true)
-            idol3dGroup = prefs.getBoolean("idol3dGroup", false)
             prefs.getString("owned", "0,1")?.split(",")?.forEach { it.toIntOrNull()?.let { v -> ownedOutfits.add(v) } }
             prefs.getString("cards", "")?.split(",")?.forEachIndexed { i, s -> if (i < cardCounts.size) cardCounts[i] = s.toIntOrNull() ?: 0 }
             prefs.getString("best", "")?.split(",")?.forEachIndexed { i, s -> if (i < bestScores.size) bestScores[i] = s.toIntOrNull() ?: 0 }
@@ -806,8 +792,6 @@ class GameView(ctx: Context) : View(ctx) {
                 .putInt("studioBg", studioBg).putInt("studioLight", studioLight).putInt("studioCamera", studioCamera)
                 .putInt("studioFrame", studioFrame).putInt("studioMood", studioMood).putInt("studioParticles", studioParticles)
                 .putInt("presetIdx", presetIdx)
-                .putBoolean("preview3d", preview3d).putBoolean("idol3dAuto", idol3dAuto)
-                .putBoolean("idol3dDance", idol3dDance).putBoolean("idol3dGroup", idol3dGroup)
                 .putInt("skin", skin).putInt("outfit", outfitIdx).putInt("day", day).putInt("energy", energy)
                 .putInt("coins", coins).putInt("fans", fans).putInt("xp", xp).putInt("mood", mood)
                 .putInt("vocal", vocal).putInt("dance", dance).putInt("charisma", charisma).putInt("style", style)
@@ -1760,55 +1744,6 @@ class GameView(ctx: Context) : View(ctx) {
         paint.shader = null
     }
 
-
-    // ----- Idol 3D : paramètres du studio vers le maillage polygonal -----
-    private fun idol3DParams(hair: Int, hStyle: Int, outfit: Int, skinIdx: Int, pose: Int, look: Int = -1): Idol3DParams {
-        val o = OUTFITS[outfit.coerceIn(0, OUTFITS.size - 1)]
-        val hairC = HAIR_COLORS[hair.coerceIn(0, HAIR_COLORS.size - 1)]
-        val hairC2 = when (hair) {
-            8 -> Color.rgb(179, 136, 255); 9 -> Color.rgb(255, 126, 182)
-            10 -> Color.rgb(255, 105, 135); 11 -> Color.rgb(216, 196, 255)
-            else -> blend(hairC, Color.WHITE, 0.28f)
-        }
-        fun pick(current: Int, size: Int, offset: Int = 0) =
-            if (look < 0) current else (look + offset) % size
-        return Idol3DParams(
-            hairColor = hairC, hairColor2 = hairC2, hairStyle = hStyle,
-            hairLength = pick(hairLength, HAIR_LENGTHS.size, 1),
-            fringe = pick(fringeStyle, FRINGES.size, 2),
-            accessory = pick(hairAccessory, HAIR_ACCESSORIES.size),
-            skin = SKINS[skinIdx.coerceIn(0, SKINS.size - 1)],
-            faceShape = pick(faceShape, FACE_SHAPES.size),
-            eyeColor = EYE_COLORS[pick(eyeColor, EYE_COLORS.size)],
-            lipColor = LIP_COLORS[pick(lipColor, LIP_NAMES.size)],
-            blush = pick(blushStyle, BLUSH_STYLES.size),
-            top = o.top, skirt = o.skirt, accent = o.accent,
-            topStyle = pick(topStyle, TOP_STYLES.size),
-            bottomStyle = pick(bottomStyle, BOTTOM_STYLES.size, 1),
-            shoeStyle = pick(shoeStyle, SHOE_STYLES.size),
-            jewelry = pick(jewelryStyle, JEWELRY_STYLES.size),
-            micColor = MIC_COLORS[pick(micStyle, MIC_NAMES.size)],
-            bagStyle = if (look < 0) bagStyle else 0,
-            expression = pick(expression, EXPRESSIONS.size),
-            pose = pose
-        )
-    }
-
-    private fun drawPlayer3D(
-        c: Canvas, cx: Float, groundY: Float, heightPx: Float, yaw: Float, pitch: Float,
-        pose: Int, dancing: Boolean, hair: Int = hairColor, hStyle: Int = hairStyle,
-        outfit: Int = outfitIdx, skinIdx: Int = skin, look: Int = -1, quality: Int = 1
-    ) {
-        val now = SystemClock.elapsedRealtime()
-        idol3d.draw(c, cx, groundY, heightPx, yaw, pitch, now / 1000f, dancing,
-            idol3DParams(hair, hStyle, outfit, skinIdx, pose, look), quality)
-    }
-
-    private fun currentIdol3DYaw(): Float {
-        val now = SystemClock.elapsedRealtime()
-        return idol3dYaw + if (idol3dAuto && !drag3d) (now % 360000) / 1400f else 0f
-    }
-
     private fun burst(x: Float, y: Float, color: Int) {
         repeat(10) {
             particles.add(Particle(x, y, (Random.nextFloat() - 0.5f) * 7 * u(), -Random.nextFloat() * 6 * u() - 2 * u(), 1f, color, Random.nextBoolean()))
@@ -1853,7 +1788,6 @@ class GameView(ctx: Context) : View(ctx) {
             Screen.MINI_PLAY -> drawMiniPlay(c)
             Screen.KARAOKE -> drawKaraoke(c)
             Screen.PHOTO -> drawPhoto(c)
-            Screen.IDOL3D -> drawIdol3DStudio(c)
         }
         drawParticles(c, dt)
         // File d'attente : le message d'abord (OK), puis l'événement.
@@ -1890,10 +1824,7 @@ class GameView(ctx: Context) : View(ctx) {
         c.drawOval(RectF(w * 0.08f, h * 0.52f, w * 0.92f, h * 0.66f), paint)
         drawIdol(c, w * 0.24f, h * 0.40f, u() * 0.85f, 4, 1, 1, 1, (now / 420 % 4).toInt(), -bounce, 0, 2, 0, 1, 0, 10)
         drawIdol(c, w * 0.76f, h * 0.40f, u() * 0.85f, 3, 3, 3, 2, ((now / 420 + 2) % 4).toInt(), bounce, 0, 3, 1, 1, 0, 11)
-        drawPlayer3D(c, w * 0.50f, h * 0.635f, min(h * 0.36f, 258 * u()),
-            (sin(now / 1600.0) * 0.55).toFloat(), 0.05f, (now / 420 % 4).toInt(), true,
-            if (created) hairColor else 2, if (created) hairStyle else 0,
-            if (created) outfitIdx else 0, if (created) skin else 0, quality = 2)
+        drawIdol(c, w * 0.50f, h * 0.38f, u() * 1.15f, if (created) hairColor else 2, if (created) hairStyle else 0, if (created) outfitIdx else 0, if (created) skin else 0, (now / 420 % 4).toInt(), bounce, eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         textFit(c, "K-POP IDOL", w / 2, h * 0.13f, w - 30 * u(), 54 * u(), Color.WHITE)
         textFit(c, "★ Starlight Début ★", w / 2, h * 0.13f + 38 * u(), w - 40 * u(), 24 * u(), Color.rgb(255, 217, 61))
         textFit(c, "Crée ton idol, chante, danse, deviens une star !", w / 2, h * 0.13f + 68 * u(), w - 30 * u(), 16 * u(), Color.rgb(255, 220, 240), false)
@@ -1905,7 +1836,7 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "🧊 v3.2.1 IDOLS 3D · tourne ton idol au doigt dans le studio · sans pub", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "✨ v3.3 RETOUR 2D · studio détaillé v3.1 · sans pub", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
@@ -2150,20 +2081,9 @@ class GameView(ctx: Context) : View(ctx) {
             2 -> 4; 3 -> 5; 4 -> 6; 5 -> 7
             else -> (now / 450 % 4).toInt()
         }
-        if (preview3d) {
-            val height3d = when (studioCamera) { 1 -> 226 * u(); 2 -> 318 * u(); else -> 190 * u() }
-            val ground3d = when (studioCamera) { 1 -> 268 * u(); 2 -> 292 * u(); else -> 256 * u() }
-            drawPlayer3D(c, w / 2, ground3d, height3d,
-                idol3dYaw + (sin(now / 1800.0) * 0.38).toFloat(), idol3dPitch,
-                previewPose, poseStyle == 0 || poseStyle == 1, quality = 2)
-        } else {
-            drawIdol(c, w / 2, idolCy, idolScale, hairColor, hairStyle, outfitIdx, skin, previewPose,
-                (sin(now / 300.0) * 4 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
-        }
+        drawIdol(c, w / 2, idolCy, idolScale, hairColor, hairStyle, outfitIdx, skin, previewPose,
+            (sin(now / 300.0) * 4 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         c.restore()
-        btn(c, "preview3d", w - 104 * u(), 72 * u(), 80 * u(), 28 * u(),
-            if (preview3d) "🧊 3D ⇄" else "🎨 2D ⇄", Color.rgb(122, 82, 200))
-        if (preview3d && studioFrame != 1) textFit(c, "↔ glisse sur l'idol pour la tourner en 3D", w / 2, 254 * u(), w - 120 * u(), 12 * u(), Color.rgb(120, 60, 140), false)
         // cadre photocard
         if (studioFrame > 0) {
             paint.style = Paint.Style.STROKE; paint.strokeWidth = 4 * u()
@@ -2259,7 +2179,7 @@ class GameView(ctx: Context) : View(ctx) {
                 row("aura", "Aura de scène", AURA_STYLES[auraStyle])
             }
         }
-        val editing = (createReturn == Screen.WARDROBE || createReturn == Screen.IDOL3D) && created
+        val editing = createReturn == Screen.WARDROBE && created
         btn(c, "start", w * 0.16f, y + 2 * u(), w * 0.68f, 54 * u(), if (editing) "✓ VALIDER MON LOOK" else "🌟 COMMENCER L'AVENTURE", Color.rgb(255, 105, 160))
     }
 
@@ -2276,9 +2196,7 @@ class GameView(ctx: Context) : View(ctx) {
         // carte idol
         rr(c, 16 * u(), 14 * u(), w - 32 * u(), 196 * u(), 24 * u(), Color.argb(215, 255, 255, 255))
         val now = SystemClock.elapsedRealtime()
-        drawPlayer3D(c, 86 * u(), 162 * u(), 146 * u(), (sin(now / 1700.0) * 0.5).toFloat(), 0.04f,
-            (now / 500 % 4).toInt(), true)
-        btn(c, "idol3d", 24 * u(), 166 * u(), 124 * u(), 34 * u(), "🧊 IDOL 3D", Color.rgb(122, 82, 200))
+        drawIdol(c, 86 * u(), 78 * u(), u() * 0.78f, hairColor, hairStyle, outfitIdx, skin, (now / 500 % 4).toInt(), (sin(now / 320.0) * 4 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         textFit(c, "${STAGE_NAMES[nameIdx]}  ·  ${GROUP_NAMES[groupIdx]}", w / 2 + 42 * u(), 44 * u(), w - 190 * u(), 21 * u(), Color.rgb(150, 40, 110))
         textFit(c, "${rank()} · Niv. ${level()}", w / 2 + 42 * u(), 70 * u(), w - 190 * u(), 15 * u(), Color.rgb(120, 80, 160), false)
         textFit(c, "Jour $day · ❤ $fans · 🪙 $coins · ⭐ $idolPoints pts", w / 2 + 42 * u(), 94 * u(), w - 190 * u(), 15 * u(), Color.rgb(120, 80, 160), false)
@@ -2336,49 +2254,6 @@ class GameView(ctx: Context) : View(ctx) {
         if (energy == 0) {
             textFit(c, "Fatiguée ? Dors pour passer au jour suivant 🌙", w / 2, h - 14 * u(), w - 24 * u(), 14 * u(), Color.rgb(90, 40, 120))
         }
-    }
-
-
-    private fun drawIdol3DStudio(c: Canvas) {
-        val w = width.toFloat(); val h = height.toFloat()
-        background(c, Color.rgb(43, 16, 74), Color.rgb(122, 42, 110))
-        header(c, "Idol 3D 🧊")
-        val now = SystemClock.elapsedRealtime()
-        // Scène : anneaux néon et sol
-        paint.style = Paint.Style.STROKE; paint.strokeWidth = 3 * u()
-        paint.color = Color.argb(150, 255, 120, 200)
-        c.drawCircle(w / 2, h * 0.43f, w * 0.36f, paint)
-        paint.color = Color.argb(120, 120, 220, 255)
-        c.drawCircle(w / 2, h * 0.43f, w * 0.42f, paint)
-        paint.style = Paint.Style.FILL
-        paint.color = Color.argb(70, 255, 255, 255)
-        c.drawOval(RectF(w * 0.06f, h * 0.68f, w * 0.94f, h * 0.82f), paint)
-        textFit(c, "${STAGE_NAMES[nameIdx]} · ${GROUP_NAMES[groupIdx]}", w / 2, 92 * u(), w - 60 * u(), 24 * u(), Color.WHITE)
-        textFit(c, "Vraie 3D : glisse pour tourner, de face, de profil et de dos !", w / 2, 120 * u(), w - 36 * u(), 15 * u(), Color.rgb(255, 220, 240), false)
-        val poses = intArrayOf(0, 4, 5, 6, 7, 8)
-        val pose = poses[idol3dPoseIdx.coerceIn(0, poses.size - 1)]
-        val ground = h * 0.775f
-        if (idol3dGroup) {
-            drawPlayer3D(c, w * 0.20f, ground, h * 0.40f * idol3dZoom, currentIdol3DYaw() + 0.45f, idol3dPitch,
-                (now / 460 % 4).toInt(), idol3dDance, hair = 4, hStyle = 1, outfit = 1, skinIdx = 1, look = 10, quality = 1)
-            drawPlayer3D(c, w * 0.80f, ground, h * 0.40f * idol3dZoom, currentIdol3DYaw() - 0.45f, idol3dPitch,
-                ((now / 460 + 2) % 4).toInt(), idol3dDance, hair = 3, hStyle = 3, outfit = 3, skinIdx = 2, look = 11, quality = 1)
-        }
-        drawPlayer3D(c, w / 2, ground, h * 0.565f * idol3dZoom, currentIdol3DYaw(), idol3dPitch,
-            pose, idol3dDance, quality = 2)
-        val bw = (w - 48 * u()) / 3
-        val poseLabels = listOf("Danse", "Cœur", "Salut", "Micro", "Confiance", "Repos")
-        btn(c, "idol3d_auto", 16 * u(), h - 132 * u(), bw, 52 * u(),
-            if (idol3dAuto) "↻ Tourne : OUI" else "↻ Tourne : NON", Color.rgb(122, 82, 200))
-        btn(c, "idol3d_dance", 24 * u() + bw, h - 132 * u(), bw, 52 * u(),
-            if (idol3dDance) "💃 Danse : OUI" else "💃 Danse : NON", Color.rgb(255, 105, 160))
-        btn(c, "idol3d_pose", 32 * u() + bw * 2, h - 132 * u(), bw, 52 * u(),
-            "Pose : ${poseLabels[idol3dPoseIdx.coerceIn(0, 5)]}", Color.rgb(255, 170, 40))
-        btn(c, "idol3d_group", 16 * u(), h - 70 * u(), bw, 52 * u(),
-            if (idol3dGroup) "👯 Groupe : OUI" else "👯 Groupe : NON", Color.rgb(94, 190, 160))
-        btn(c, "idol3d_zoom-", 24 * u() + bw, h - 70 * u(), bw / 2 - 4 * u(), 52 * u(), "− Zoom", Color.WHITE, Color.rgb(90, 40, 120))
-        btn(c, "idol3d_zoom+", 28 * u() + bw + bw / 2, h - 70 * u(), bw / 2 - 4 * u(), 52 * u(), "+ Zoom", Color.WHITE, Color.rgb(90, 40, 120))
-        btn(c, "idol3d_look", 32 * u() + bw * 2, h - 70 * u(), bw, 52 * u(), "✨ Modifier look", Color.rgb(255, 126, 182))
     }
 
     private fun drawStageSelect(c: Canvas) {
@@ -2498,8 +2373,7 @@ class GameView(ctx: Context) : View(ctx) {
         val pose = if (now - poseAt < 260) poseLane else (now / 380 % 4).toInt()
         drawIdol(c, w * 0.16f, h * 0.13f, u() * 0.62f, 4, 1, 1, 1, (pose + 1) % 4, -beatPhase * 7 * u(), 0, 2, 0, 1, 0, 10)
         drawIdol(c, w * 0.84f, h * 0.13f, u() * 0.62f, 3, 3, 3, 2, (pose + 3) % 4, -beatPhase * 7 * u(), 0, 3, 1, 1, 0, 11)
-        drawPlayer3D(c, w * 0.50f, h * 0.392f, min(h * 0.31f, 205 * u()),
-            (sin(now / 900.0) * 0.42).toFloat(), 0.04f, pose, true, quality = 1)
+        drawIdol(c, w * 0.50f, h * 0.11f, u() * 0.85f, hairColor, hairStyle, outfitIdx, skin, pose, -beatPhase * 9 * u(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         // public lightsticks
         for (i in 0 until 14) {
             val lx = w * (0.04f + i * 0.07f)
@@ -2600,8 +2474,7 @@ class GameView(ctx: Context) : View(ctx) {
         if (now % 900 < 30) burst(w * (0.2f + Random.nextFloat() * 0.6f), h * 0.30f, Color.rgb(255, 217, 61))
         rr(c, 24 * u(), 60 * u(), w - 48 * u(), h * 0.62f, 28 * u(), Color.argb(232, 255, 255, 255))
         textFit(c, "Bravo ${STAGE_NAMES[nameIdx]} ! 🎉", w / 2, 112 * u(), w - 80 * u(), 30 * u(), Color.rgb(200, 60, 140))
-        drawPlayer3D(c, w / 2, 288 * u(), 202 * u(), (sin(now / 1200.0) * 0.65).toFloat(), 0.04f,
-            (now / 400 % 4).toInt(), true, quality = 2)
+        drawIdol(c, w / 2, 150 * u(), u() * 0.95f, hairColor, hairStyle, outfitIdx, skin, (now / 400 % 4).toInt(), (sin(now / 260.0) * 6 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         textFit(c, "Note : $resultGrade", w / 2, 300 * u(), w - 80 * u(), 34 * u(), Color.rgb(255, 150, 30))
         textFit(c, "Score $score · Combo max $maxCombo", w / 2, 340 * u(), w - 70 * u(), 19 * u(), Color.rgb(90, 45, 120))
         textFit(c, "Parfaits $perfects · Biens $goods · Ratés $misses", w / 2, 368 * u(), w - 70 * u(), 16 * u(), Color.rgb(130, 90, 160), false)
@@ -2617,9 +2490,7 @@ class GameView(ctx: Context) : View(ctx) {
         header(c, "Garde-robe 👗")
         val now = SystemClock.elapsedRealtime()
         rr(c, 16 * u(), 72 * u(), w - 32 * u(), 178 * u(), 24 * u(), Color.argb(220, 255, 255, 255))
-        drawPlayer3D(c, w / 2, 230 * u(), 152 * u(), (sin(now / 1500.0) * 0.55).toFloat(), 0.04f,
-            (now / 500 % 4).toInt(), true)
-        btn(c, "idol3d", w - 104 * u(), 80 * u(), 80 * u(), 30 * u(), "🧊 3D", Color.rgb(122, 82, 200))
+        drawIdol(c, w / 2, 108 * u(), u() * 0.82f, hairColor, hairStyle, outfitIdx, skin, (now / 500 % 4).toInt(), (sin(now / 320.0) * 4 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         textFit(c, OUTFITS[outfitIdx].name, w / 2, 238 * u(), w - 80 * u(), 18 * u(), Color.rgb(150, 40, 110))
         // couleurs de cheveux
         text(c, "Cheveux", 20 * u(), 282 * u(), 16 * u(), Color.rgb(90, 40, 120), true)
@@ -4065,8 +3936,8 @@ class GameView(ctx: Context) : View(ctx) {
                 createTab = id.removePrefix("tab").toInt().coerceIn(0, 5)
             id == "face" -> { createTab = 0; createReturn = Screen.WARDROBE; screen = Screen.CREATE }
             id == "start" -> {
-                if ((createReturn == Screen.WARDROBE || createReturn == Screen.IDOL3D) && created) {
-                    ownedOutfits.add(outfitIdx); screen = createReturn; Sfx.sparkle(); save()
+                if (createReturn == Screen.WARDROBE && created) {
+                    ownedOutfits.add(outfitIdx); screen = Screen.WARDROBE; Sfx.sparkle(); save()
                 } else {
                 val fresh = !created || resetOnStart
                 created = true; resetOnStart = false
@@ -4113,19 +3984,6 @@ class GameView(ctx: Context) : View(ctx) {
             id == "minigames" -> screen = Screen.MINIGAMES
             id == "karaoke" -> openKaraoke()
             id == "photo" -> { screen = Screen.PHOTO; photoMessage = "" }
-            id == "idol3d" -> { idol3dReturn = screen; screen = Screen.IDOL3D; Sfx.sparkle() }
-            id == "preview3d" -> { preview3d = !preview3d; save(); Sfx.sparkle() }
-            id == "idol3d_auto" -> {
-                val nowMs = SystemClock.elapsedRealtime()
-                if (idol3dAuto) idol3dYaw = currentIdol3DYaw() else idol3dYaw -= (nowMs % 360000) / 1400f
-                idol3dAuto = !idol3dAuto; save()
-            }
-            id == "idol3d_dance" -> { idol3dDance = !idol3dDance; save() }
-            id == "idol3d_pose" -> idol3dPoseIdx = cycle(idol3dPoseIdx, 1, 6)
-            id == "idol3d_group" -> { idol3dGroup = !idol3dGroup; save() }
-            id == "idol3d_zoom-" -> idol3dZoom = max(0.72f, idol3dZoom - 0.12f)
-            id == "idol3d_zoom+" -> idol3dZoom = min(1.30f, idol3dZoom + 0.12f)
-            id == "idol3d_look" -> { createTab = 0; createReturn = Screen.IDOL3D; screen = Screen.CREATE }
             id == "photo_camera" -> launchCamera()
             id == "photo_gallery" -> launchGallery()
             id == "photo_filter" -> { photoFilter = cycle(photoFilter, 1, PHOTO_FILTERS.size); Sfx.sparkle() }
@@ -4320,16 +4178,14 @@ class GameView(ctx: Context) : View(ctx) {
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val action = event.actionMasked
-        val scaleY = if (height > 0) ((height - insetTop - insetBottom) / height.toFloat()).coerceIn(0.7f, 1f) else 1f
-        fun touchY(idx: Int) = (event.getY(idx) - insetTop) / scaleY
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             val idx = event.actionIndex
             val x = event.getX(idx)
-            val y = touchY(idx)
+            val scaleY = if (height > 0) ((height - insetTop - insetBottom) / height.toFloat()).coerceIn(0.7f, 1f) else 1f
+            val y = (event.getY(idx) - insetTop) / scaleY
             val modal = popup != null || pendingEvent >= 0
             // Cibles élargies dans les fenêtres : valider doit être facile au doigt.
             val pad = if (modal) 16 * u() else 4 * u()
-            var hitButton = false
             for (b in buttons.reversed()) {
                 if (popup != null && b.id != "popok") continue
                 if (screen == Screen.KARAOKE && karaState == 6 && b.id !in listOf("kara_play", "kara_record", "back")) continue
@@ -4339,32 +4195,8 @@ class GameView(ctx: Context) : View(ctx) {
                 if (hit.contains(x, y)) {
                     pressedId = b.id; pressedAt = SystemClock.elapsedRealtime()
                     try { handle(b.id) } catch (e: Exception) { }
-                    hitButton = true
                     break
                 }
-            }
-            // Rotation 3D au doigt : studio 3D et aperçu de création.
-            if (!hitButton && !modal) {
-                val inCreatePreview = screen == Screen.CREATE && preview3d &&
-                    x > 16 * u() && x < width - 16 * u() && y > 66 * u() && y < 262 * u()
-                val inStudio3d = screen == Screen.IDOL3D && y > 130 * u() && y < height - 145 * u()
-                if (inCreatePreview || inStudio3d) {
-                    drag3d = true; dragStartX = x; dragStartY = y
-                    dragStartYaw = if (screen == Screen.IDOL3D) currentIdol3DYaw() else idol3dYaw; dragStartPitch = idol3dPitch
-                }
-            }
-            invalidate()
-        } else if (action == MotionEvent.ACTION_MOVE && drag3d) {
-            val x = event.getX(0); val y = touchY(0)
-            idol3dYaw = dragStartYaw + (x - dragStartX) / (130 * u())
-            idol3dPitch = (dragStartPitch + (y - dragStartY) / (260 * u())).coerceIn(-0.38f, 0.38f)
-            invalidate()
-        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-            if (drag3d) {
-                // Reprendre la rotation auto depuis l'angle choisi, sans saut.
-                val now = SystemClock.elapsedRealtime()
-                if (idol3dAuto && screen == Screen.IDOL3D) idol3dYaw -= (now % 360000) / 1400f
-                drag3d = false
             }
             invalidate()
         }
