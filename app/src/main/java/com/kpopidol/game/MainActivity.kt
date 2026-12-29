@@ -485,7 +485,7 @@ class GameView(ctx: Context) : View(ctx) {
     private var resetOnStart = false
     // Mini-jeux
     private var miniPlays = 0; private var miniWins = 0
-    private var bestMini = IntArray(8)
+    private var bestMini = IntArray(10)
     private var miniIdx = 0; private var miniScore = 0; private var miniRound = 0
     private var miniDone = false; private var miniMessage = ""
     private var miniStart = 0L; private var miniTarget = 0; private var miniTargetAt = 0L
@@ -496,6 +496,19 @@ class GameView(ctx: Context) : View(ctx) {
     private var bubbleRecipe = listOf<Int>(); private var bubbleInput = 0; private var bubbleShowUntil = 0L
     private var starAttempts = 0; private var starHint = ""
     private var rhythmTry = 0; private var rhythmZone = 0.5f; private var rhythmStart = 0L
+    // Maths des stars : calcul éducatif, progression sauvegardée.
+    private var mathRightTotal = 0; private var mathAnsweredTotal = 0
+    private var mathMode = -1; private var mathOp = 0; private var mathA = 0; private var mathB = 0
+    private var mathAnswer = 0; private var mathChoices = listOf<Int>()
+    private var mathPos = 0; private var mathRight = 0; private var mathStreak = 0; private var mathBestStreak = 0
+    private var mathFeedbackUntil = 0L; private var mathFeedback = ""; private var mathPicked = -1
+    private var mathQuestion = ""; private var mathChoiceLabels = listOf<String>(); private var mathExplain = ""
+    private var cultureOrder = listOf<Int>()
+    // Tournée mondiale : capitales vues sur la carte, puis cachées, à retrouver.
+    private var tourRightTotal = 0; private var tourAnsweredTotal = 0
+    private var tourOrder = listOf<Int>(); private var tourPins = listOf<Int>()
+    private var tourPhase = 0; private var tourPhaseUntil = 0L; private var tourPicked = -1
+    private var tourRight = 0; private var tourStreak = 0; private var tourBestStreak = 0
 
     // Rythme
     private var songIdx = 0
@@ -539,8 +552,8 @@ class GameView(ctx: Context) : View(ctx) {
         )
     )
     private var karaSong = 0
-    private var karaMode = 1 // 0 naturel, 1 K-pop doux, 2 K-pop star
-    private var karaState = 0 // 0 prêt, 1 décompte, 2 enregistrement, 3 traitement, 4 prêt à écouter, 5 lecture
+    private var karaMode = 2 // 0 naturel, 1 K-pop FORT, 2 K-pop MAX (défaut : filtre impossible à manquer)
+    private var karaState = 0 // 0 prêt, 1 décompte, 2 enregistrement, 3 traitement, 4 prêt, 5 lecture, 6 verdict de Muse
     private var karaToken = 0
     private var karaCountEnd = 0L
     private var karaStartAt = 0L
@@ -550,6 +563,7 @@ class GameView(ctx: Context) : View(ctx) {
     private var karaRaw: FloatArray? = null
     private var karaProcessed: FloatArray? = null
     private var karaStars = 0
+    private var karaJudge: VoiceJudge? = null
     private var karaRewarded = false
     private val voicePlayer = VoicePlayer()
 
@@ -628,6 +642,8 @@ class GameView(ctx: Context) : View(ctx) {
             charisma = prefs.getInt("charisma", 10); style = prefs.getInt("style", 10)
             plays = prefs.getInt("plays", 0); pulls = prefs.getInt("pulls", 0); activities = prefs.getInt("activities", 0)
             miniPlays = prefs.getInt("miniPlays", 0); miniWins = prefs.getInt("miniWins", 0)
+            mathRightTotal = prefs.getInt("mathRight", 0); mathAnsweredTotal = prefs.getInt("mathAnswered", 0)
+            tourRightTotal = prefs.getInt("tourRight", 0); tourAnsweredTotal = prefs.getInt("tourAnswered", 0)
             prefs.getString("bestMini", "")?.split(",")?.forEachIndexed { i, v -> if (i < bestMini.size) bestMini[i] = v.toIntOrNull() ?: 0 }
             soundOn = prefs.getBoolean("sound", true)
             prefs.getString("owned", "0,1")?.split(",")?.forEach { it.toIntOrNull()?.let { v -> ownedOutfits.add(v) } }
@@ -649,6 +665,8 @@ class GameView(ctx: Context) : View(ctx) {
                 .putInt("vocal", vocal).putInt("dance", dance).putInt("charisma", charisma).putInt("style", style)
                 .putInt("plays", plays).putInt("pulls", pulls).putInt("activities", activities)
                 .putInt("miniPlays", miniPlays).putInt("miniWins", miniWins)
+                .putInt("mathRight", mathRightTotal).putInt("mathAnswered", mathAnsweredTotal)
+                .putInt("tourRight", tourRightTotal).putInt("tourAnswered", tourAnsweredTotal)
                 .putString("bestMini", bestMini.joinToString(","))
                 .putBoolean("sound", soundOn)
                 .putString("owned", ownedOutfits.joinToString(","))
@@ -998,7 +1016,7 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "🎤 v1.6 STUDIO KARAOKÉ · chante avec le filtre K-pop · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "🌍 v1.9 TOURNÉE MONDIALE · capitales vues puis cachées · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
@@ -1108,7 +1126,7 @@ class GameView(ctx: Context) : View(ctx) {
             btn(c, m.first, x, y, mw, 52 * u(), m.second, Color.rgb(122, 82, 200))
         }
         val halfW = (w - 40 * u()) / 2
-        btn(c, "minigames", 16 * u(), 662 * u(), halfW, 56 * u(), "🎮 MINI-JEUX", Color.rgb(255, 170, 40), Color.WHITE, "8 jeux · pièces et fans")
+        btn(c, "minigames", 16 * u(), 662 * u(), halfW, 56 * u(), "🎮 MINI-JEUX", Color.rgb(255, 170, 40), Color.WHITE, "10 jeux · école, tournée, pièces")
         btn(c, "karaoke", 24 * u() + halfW, 662 * u(), halfW, 56 * u(), "🎤 CHANTER", Color.rgb(255, 105, 160), Color.WHITE, "Karaoké · filtre K-pop")
         if (energy == 0) {
             textFit(c, "Fatiguée ? Dors pour passer au jour suivant 🌙", w / 2, h - 14 * u(), w - 24 * u(), 14 * u(), Color.rgb(90, 40, 120))
@@ -1435,7 +1453,9 @@ class GameView(ctx: Context) : View(ctx) {
         Quest("Posséder 4 tenues", 4, 500) { ownedOutfits.size },
         Quest("Jouer jusqu'au jour 7", 7, 400) { day },
         Quest("Jouer 10 mini-jeux", 10, 250) { miniPlays },
-        Quest("Gagner 3 mini-jeux", 3, 400) { miniWins }
+        Quest("Gagner 3 mini-jeux", 3, 400) { miniWins },
+        Quest("Réussir 30 questions 🎓", 30, 350) { mathRightTotal },
+        Quest("Trouver 20 capitales 🌍", 20, 350) { tourRightTotal }
     )
 
     private fun drawQuests(c: Canvas) {
@@ -1447,16 +1467,16 @@ class GameView(ctx: Context) : View(ctx) {
             val prog = min(q.progress(), q.target)
             val done = q.progress() >= q.target
             val claimed = claimedQuests.contains(i)
-            rr(c, 16 * u(), y, w - 32 * u(), 50 * u(), 16 * u(), Color.argb(225, 255, 255, 255))
-            textFit(c, q.label, 28 * u() + (w - 190 * u()) / 2, y + 22 * u(), w - 190 * u(), 15 * u(), Color.rgb(90, 45, 120))
-            rr(c, 28 * u(), y + 31 * u(), w - 190 * u(), 9 * u(), 5 * u(), Color.argb(80, 160, 130, 200))
-            rr(c, 28 * u(), y + 31 * u(), (w - 190 * u()) * prog / q.target.toFloat(), 9 * u(), 5 * u(), Color.rgb(255, 126, 182))
+            rr(c, 16 * u(), y, w - 32 * u(), 44 * u(), 16 * u(), Color.argb(225, 255, 255, 255))
+            textFit(c, q.label, 28 * u() + (w - 190 * u()) / 2, y + 20 * u(), w - 190 * u(), 15 * u(), Color.rgb(90, 45, 120))
+            rr(c, 28 * u(), y + 27 * u(), w - 190 * u(), 8 * u(), 4 * u(), Color.argb(80, 160, 130, 200))
+            rr(c, 28 * u(), y + 27 * u(), (w - 190 * u()) * prog / q.target.toFloat(), 8 * u(), 4 * u(), Color.rgb(255, 126, 182))
             when {
-                claimed -> textFit(c, "✓ Fait", w - 70 * u(), y + 32 * u(), 96 * u(), 16 * u(), Color.rgb(90, 170, 110))
-                done -> btn(c, "quest$i", w - 122 * u(), y + 6 * u(), 96 * u(), 38 * u(), "🪙${q.reward}", Color.rgb(255, 170, 40))
-                else -> textFit(c, "🪙${q.reward}", w - 70 * u(), y + 32 * u(), 96 * u(), 16 * u(), Color.rgb(170, 140, 190))
+                claimed -> textFit(c, "✓ Fait", w - 70 * u(), y + 29 * u(), 96 * u(), 16 * u(), Color.rgb(90, 170, 110))
+                done -> btn(c, "quest$i", w - 122 * u(), y + 5 * u(), 96 * u(), 34 * u(), "🪙${q.reward}", Color.rgb(255, 170, 40))
+                else -> textFit(c, "🪙${q.reward}", w - 70 * u(), y + 29 * u(), 96 * u(), 16 * u(), Color.rgb(170, 140, 190))
             }
-            y += 56 * u()
+            y += 49 * u()
         }
     }
 
@@ -1493,8 +1513,10 @@ class GameView(ctx: Context) : View(ctx) {
             "❤ Plus tu chantes bien, plus tu gagnes de fans. Débloque de nouvelles chansons et deviens une star.",
             "👗 Achète des tenues, collectionne les photocards de tes copines du groupe.",
             "🌙 Quand tu es fatiguée, dors : un nouveau jour commence, avec parfois une surprise !",
-            "🎮 Dans Mini-jeux, 8 petits jeux gratuits : cœurs, mémoire, danse Simon, quiz, bubble tea…",
-            "🎤 Dans Chanter, chante les paroles faciles sur l'instrumental : le filtre K-pop recale ta voix, ajoute des harmonies et de la réverbération. Ta voix reste dans le téléphone, rien n'est envoyé ni sauvegardé. Casque conseillé !",
+            "🎮 Dans Mini-jeux, 10 petits jeux gratuits : cœurs, mémoire, danse Simon, quiz, bubble tea…",
+            "🌍 Tournée mondiale : regarde les capitales sur la carte, elles disparaissent, puis touche le bon point pour le concert. Points, pièces et fans à chaque capitale retrouvée !",
+            "🎓 École des stars : choisis ×, +, −, ÷, le mélange maths ou la culture générale. 10 questions, une astuce ou une explication après chaque réponse, des points, des pièces et des fans à gagner. Une idol intelligente brille encore plus !",
+            "🎤 Dans Chanter, chante les paroles faciles sur l'instrumental : le filtre K-pop MAX monte vraiment ta voix, la recale fort et ajoute tout le groupe en harmonies. Écoute la chanson jusqu'au bout : Muse juge alors ton niveau. Ta voix reste dans le téléphone. Casque conseillé !",
             "💗 Ici, pas de méchants : que de la musique, de l'amitié et des paillettes."
         )
         for (line in lines) {
@@ -1569,7 +1591,7 @@ class GameView(ctx: Context) : View(ctx) {
 
     private fun openKaraoke() {
         music.stop(); jukeboxSong = -1
-        karaState = 0; karaRaw = null; karaProcessed = null; karaStars = 0; karaRewarded = false
+        karaState = 0; karaRaw = null; karaProcessed = null; karaStars = 0; karaJudge = null; karaRewarded = false
         if (fans < Songs.list[karaSong].unlockFans) karaSong = 0
         screen = Screen.KARAOKE
     }
@@ -1584,7 +1606,7 @@ class GameView(ctx: Context) : View(ctx) {
 
     private fun closeKaraoke() {
         cancelKaraoke()
-        karaRaw = null; karaProcessed = null; karaState = 0 // la voix n'est jamais conservée
+        karaRaw = null; karaProcessed = null; karaJudge = null; karaState = 0 // la voix n'est jamais conservée
         screen = Screen.HUB
         startMenuMusic()
     }
@@ -1604,7 +1626,7 @@ class GameView(ctx: Context) : View(ctx) {
 
     private fun beginCountIn() {
         music.stop(); voicePlayer.stop()
-        karaRaw = null; karaProcessed = null; karaStars = 0; karaRewarded = false
+        karaRaw = null; karaProcessed = null; karaStars = 0; karaJudge = null; karaRewarded = false
         val song = Songs.list[karaSong]
         val beatMs = (60.0 / song.bpm * 1000).toLong()
         karaState = 1
@@ -1706,20 +1728,19 @@ class GameView(ctx: Context) : View(ctx) {
         karaState = 3
         Thread {
             val rootPc = ((song.chords[0] % 12) + 12) % 12
-            val stats = VoiceFx.singingStats(raw, 44100, rootPc)
+            val judge = VoiceFx.judge(raw, 44100, rootPc, karaokeDurationMs(song))
             val processed = VoiceFx.process(raw, 44100, rootPc, mode)
             handler.post {
                 if (token != karaToken) return@post
                 karaProcessed = processed
+                karaJudge = judge
                 karaState = 4
-                val presence = stats.first
-                val accuracy = stats.second
                 karaStars = when {
-                    presence < 0.12f -> 0
-                    presence < 0.35f -> 1
-                    accuracy > 0.72f && presence > 0.6f -> 3
-                    accuracy > 0.45f -> 2
-                    else -> 1
+                    judge.presence < 0.12f -> 0
+                    judge.score >= 78 -> 3
+                    judge.score >= 55 -> 2
+                    judge.score >= 30 -> 1
+                    else -> 0
                 }
                 if (reward && !karaRewarded && karaStars > 0) {
                     karaRewarded = true
@@ -1749,8 +1770,11 @@ class GameView(ctx: Context) : View(ctx) {
         voicePlayer.play(processed, 44100, karaStartAt) {
             handler.post {
                 if (token == karaToken && karaState == 5) {
-                    karaState = 4
+                    // Fin de la chanson filtrée : Muse rend son verdict.
+                    karaState = 6
                     music.stop()
+                    Sfx.sparkle()
+                    burst(width / 2f, height * 0.30f, Color.rgb(255, 193, 7))
                 }
             }
         }
@@ -1772,7 +1796,7 @@ class GameView(ctx: Context) : View(ctx) {
         // Paroles faciles, la ligne en cours s'allume
         val progress = when (karaState) {
             2, 5 -> ((now - karaStartAt).toFloat() / max(1L, karaDurationMs)).coerceIn(0f, 1f)
-            4 -> 1f
+            4, 6 -> 1f
             else -> 0f
         }
         val currentLine = if (karaState == 2 || karaState == 5) min(3, (progress * 4).toInt()) else -1
@@ -1794,23 +1818,24 @@ class GameView(ctx: Context) : View(ctx) {
             }
             2 -> "🔴 À toi de chanter ! ${max(0L, (karaStartAt + karaDurationMs - now) / 1000)} s"
             3 -> "✨ Le studio prépare ta voix K-pop…"
-            4 -> if (karaStars > 0) "Ta chanson est prête ! " + "★".repeat(karaStars) + "☆".repeat(3 - karaStars) else "On t'entend à peine : réessaie plus près du micro 🎤"
-            5 -> "▶ Ta voix K-pop sur l'instrumental ♪"
-            else -> "Casque conseillé 🎧 Chante ce que tu veux, le filtre s'occupe du reste"
+            4 -> "Écoute jusqu'au bout : Muse juge ton niveau à la fin 👑"
+            5 -> "▶ Ta voix transformée sur l'instrumental ♪ Muse juge à la fin…"
+            6 -> "👑 Verdict de Muse : ${karaJudge?.score ?: 0}/100 · note ${karaJudge?.grade ?: "-"}"
+            else -> "Casque conseillé 🎧 Filtre MAX par défaut : ta voix va vraiment changer"
         }
         textFit(c, status, w / 2, 386 * u(), w - 36 * u(), 16 * u(), Color.WHITE)
         rr(c, 24 * u(), 400 * u(), w - 48 * u(), 14 * u(), 7 * u(), Color.argb(90, 255, 255, 255))
         val barFrac = when (karaState) {
             2 -> max(progress, min(1f, karaLevel * 3.2f))
             5 -> progress
-            4 -> 1f
+            4, 6 -> 1f
             else -> 0f
         }
         rr(c, 24 * u(), 400 * u(), (w - 48 * u()) * barFrac, 14 * u(), 7 * u(), Color.rgb(255, 105, 160))
 
         // Filtre
         text(c, "Filtre voix", 20 * u(), 448 * u(), 15 * u(), Color.rgb(255, 220, 240), true)
-        val modes = listOf("Naturel", "K-pop doux", "K-pop star ★")
+        val modes = listOf("Naturel", "K-pop FORT", "K-pop MAX ★")
         val mw = (w - 48 * u()) / 3
         modes.forEachIndexed { i, label ->
             btn(c, "kara_mode$i", 16 * u() + i * (mw + 8 * u()), 458 * u(), mw, 50 * u(), label,
@@ -1819,8 +1844,8 @@ class GameView(ctx: Context) : View(ctx) {
         }
         textFit(c, when (karaMode) {
             0 -> "Ta voix presque telle quelle, juste propre et avec de l'espace"
-            2 -> "Recalage fort sur la tonalité, harmonies de groupe, grand refrain"
-            else -> "Recalage doux sur la tonalité, harmonies et réverbération"
+            2 -> "MAX : voix montée de 5 demi-tons, autotune dur, tout le groupe chante avec toi"
+            else -> "FORT : voix montée de 3 demi-tons, autotune dur et harmonies de groupe"
         }, w / 2, 534 * u(), w - 36 * u(), 13 * u(), Color.rgb(255, 220, 240), false)
 
         // Action principale selon l'état
@@ -1836,10 +1861,50 @@ class GameView(ctx: Context) : View(ctx) {
             else -> btn(c, "kara_record", w * 0.16f, 556 * u(), w * 0.68f, 64 * u(), "🎤 ENREGISTRER MA VOIX", Color.rgb(255, 105, 160), Color.WHITE, "décompte, puis chante le refrain")
         }
         textFit(c, "🔒 Ta voix reste dans le téléphone : rien n'est envoyé ni sauvegardé.", w / 2, 652 * u(), w - 32 * u(), 13 * u(), Color.argb(220, 255, 255, 255), false)
-        textFit(c, "Le filtre embellit, mais chanter juste et en rythme reste le secret des stars 🌟", w / 2, 676 * u(), w - 32 * u(), 13 * u(), Color.argb(190, 255, 255, 255), false)
+        textFit(c, "À la fin de l'écoute, Muse juge présence, justesse, stabilité et énergie 👑", w / 2, 676 * u(), w - 32 * u(), 13 * u(), Color.argb(190, 255, 255, 255), false)
         if (h > 720 * u()) {
             textFit(c, "Astuce : sans casque, éloigne un peu le téléphone pour éviter l'écho.", w / 2, 700 * u(), w - 32 * u(), 13 * u(), Color.argb(170, 255, 255, 255), false)
         }
+        if (karaState == 6) drawKaraVerdict(c)
+    }
+
+    // Verdict de Muse, affiché seulement après l'écoute complète du filtre.
+    private fun drawKaraVerdict(c: Canvas) {
+        val judge = karaJudge ?: return
+        val w = width.toFloat(); val h = height.toFloat()
+        paint.color = Color.argb(178, 35, 10, 65)
+        c.drawRect(0f, 0f, w, h, paint)
+        val cardX = 20 * u(); val cardW = w - 40 * u()
+        val cardY = max(76 * u(), h * 0.075f)
+        val cardH = min(640 * u(), h - cardY - 22 * u())
+        rr(c, cardX, cardY, cardW, cardH, 28 * u(), Color.WHITE)
+        star(c, w / 2, cardY + 38 * u(), 19 * u(), Color.rgb(255, 193, 7))
+        textFit(c, "👑 VERDICT DE MUSE", w / 2, cardY + 76 * u(), cardW - 36 * u(), 24 * u(), Color.rgb(190, 30, 110))
+        textFit(c, "${judge.score} / 100", w / 2, cardY + 126 * u(), cardW - 40 * u(), 46 * u(), Color.rgb(90, 35, 140))
+        textFit(c, "Note ${judge.grade} · ${judge.level}", w / 2, cardY + 158 * u(), cardW - 36 * u(), 19 * u(), Color.rgb(200, 60, 140))
+        textFit(c, "★".repeat(karaStars) + "☆".repeat(3 - karaStars), w / 2, cardY + 188 * u(), cardW - 60 * u(), 24 * u(), Color.rgb(255, 170, 20))
+
+        val metrics = listOf(
+            "Présence" to judge.presence,
+            "Justesse" to judge.accuracy,
+            "Stabilité" to judge.stability,
+            "Phrases" to judge.phrases,
+            "Énergie" to judge.energy
+        )
+        var y = cardY + 218 * u()
+        for ((label, value) in metrics) {
+            text(c, label, cardX + 24 * u(), y + 15 * u(), 15 * u(), Color.rgb(90, 45, 120), true)
+            rr(c, cardX + 118 * u(), y, cardW - 178 * u(), 16 * u(), 8 * u(), Color.rgb(240, 225, 245))
+            rr(c, cardX + 118 * u(), y, (cardW - 178 * u()) * value.coerceIn(0f, 1f), 16 * u(), 8 * u(), Color.rgb(255, 105, 160))
+            textFit(c, "${(value * 100).toInt()}%", cardX + cardW - 30 * u(), y + 15 * u(), 48 * u(), 14 * u(), Color.rgb(120, 50, 140))
+            y += 34 * u()
+        }
+        y += 8 * u()
+        y = wrap(c, judge.verdict, w / 2, y + 18 * u(), cardW - 48 * u(), 17 * u(), Color.rgb(90, 45, 120)) + 8 * u()
+        y = wrap(c, judge.advice, w / 2, y + 16 * u(), cardW - 48 * u(), 15 * u(), Color.rgb(150, 60, 140)) + 12 * u()
+        val btnY = max(y, cardY + cardH - 76 * u())
+        btn(c, "kara_play", cardX + 18 * u(), btnY, (cardW - 48 * u()) / 2, 58 * u(), "▶ RÉÉCOUTER", Color.rgb(255, 105, 160))
+        btn(c, "kara_record", cardX + 30 * u() + (cardW - 48 * u()) / 2, btnY, (cardW - 48 * u()) / 2, 58 * u(), "↺ RECHANTER", Color.rgb(122, 82, 200))
     }
 
 
@@ -1853,27 +1918,30 @@ class GameView(ctx: Context) : View(ctx) {
         MiniDef("Notes surprises", "🎵", "Attrape les notes, 20 secondes", Color.rgb(94,200,170), 12),
         MiniDef("Bubble tea", "🧋", "Prépare 3 recettes dans l'ordre", Color.rgb(255,150,110), 3),
         MiniDef("Étoile cachée", "⭐", "Trouve l'étoile en 5 manches", Color.rgb(255,193,7), 300),
-        MiniDef("Rythme éclair", "⚡", "Touche dans la zone rose, 10 fois", Color.rgb(240,110,200), 500)
+        MiniDef("Rythme éclair", "⚡", "Touche dans la zone rose, 10 fois", Color.rgb(240,110,200), 500),
+        MiniDef("École des stars", "🎓", "Maths ×+−÷ et culture G !", Color.rgb(80,170,255), 70),
+        MiniDef("Tournée mondiale", "🌍", "Capitales vues puis cachées !", Color.rgb(60,190,170), 80)
     )
     private fun drawMinigames(c: Canvas) {
         val w = width.toFloat()
         background(c, Color.rgb(255,214,232), Color.rgb(179,181,255))
         header(c, "Mini-jeux 🎮")
         textFit(c, "Gratuits · $miniWins victoire(s) · $miniPlays partie(s)", w / 2, 82 * u(), w - 32 * u(), 15 * u(), Color.rgb(110,50,130))
-        val defs = miniDefs(); val bw = (w - 44 * u()) / 2
+        val defs = miniDefs(); val bw = (w - 56 * u()) / 3
         defs.forEachIndexed { i, d ->
-            val x = 16 * u() + (i % 2) * (bw + 12 * u()); val y = 98 * u() + (i / 2) * 142 * u()
-            rr(c, x, y, bw, 130 * u(), 22 * u(), Color.argb(235,255,255,255))
-            paint.color = d.color; c.drawCircle(x + bw/2, y + 38*u(), 27*u(), paint)
-            textFit(c, d.icon, x + bw/2, y + 48*u(), 48*u(), 28*u(), Color.WHITE)
-            textFit(c, d.title, x + bw/2, y + 84*u(), bw - 14*u(), 17*u(), Color.rgb(90,35,120))
-            textFit(c, d.desc, x + bw/2, y + 104*u(), bw - 14*u(), 12*u(), Color.rgb(130,100,160), false)
-            textFit(c, if (bestMini[i] > 0) "Record : ${bestMini[i]}" else "▶ JOUER", x + bw/2, y + 122*u(), bw - 14*u(), 13*u(), d.color)
-            buttons.add(Btn("mini$i", RectF(x, y, x+bw, y+130*u())))
+            val x = 16 * u() + (i % 3) * (bw + 12 * u()); val y = 96 * u() + (i / 3) * 126 * u()
+            rr(c, x, y, bw, 116 * u(), 22 * u(), Color.argb(235,255,255,255))
+            paint.color = d.color; c.drawCircle(x + bw/2, y + 28*u(), 22*u(), paint)
+            textFit(c, d.icon, x + bw/2, y + 37*u(), 40*u(), 23*u(), Color.WHITE)
+            textFit(c, d.title, x + bw/2, y + 66*u(), bw - 12*u(), 15*u(), Color.rgb(90,35,120))
+            wrap(c, d.desc, x + bw/2, y + 82*u(), bw - 14*u(), 10*u(), Color.rgb(130,100,160))
+            textFit(c, if (bestMini[i] > 0) "Record : ${bestMini[i]}" else "▶ JOUER", x + bw/2, y + 108*u(), bw - 12*u(), 12*u(), d.color)
+            buttons.add(Btn("mini$i", RectF(x, y, x+bw, y+116*u())))
         }
+        textFit(c, "🎓 École : $mathRightTotal/$mathAnsweredTotal · 🌍 Capitales : $tourRightTotal/$tourAnsweredTotal", w / 2, 618 * u(), w - 32 * u(), 15 * u(), Color.rgb(60,110,180))
     }
     private fun startMini(i: Int) {
-        if (i !in 0..7) return
+        if (i !in 0..9) return
         miniIdx = i; miniScore = 0; miniRound = 0; miniDone = false; miniMessage = ""
         miniStart = SystemClock.elapsedRealtime(); miniTarget = Random.nextInt(12); miniTargetAt = miniStart
         miniPlays++
@@ -1884,6 +1952,8 @@ class GameView(ctx: Context) : View(ctx) {
             5 -> newBubble()
             6 -> { miniTarget = Random.nextInt(9); starAttempts=0; starHint="Cherche l'étoile ⭐" }
             7 -> { rhythmTry=0; rhythmZone=0.25f+Random.nextFloat()*0.5f; rhythmStart=miniStart }
+            8 -> { mathMode=-1; mathPos=0; mathRight=0; mathStreak=0; mathBestStreak=0; mathFeedbackUntil=0; mathFeedback=""; mathPicked=-1 }
+            9 -> { tourOrder = tourBank.indices.shuffled().take(8); tourRight=0; tourStreak=0; tourBestStreak=0; newTourRound() }
         }
         screen = Screen.MINI_PLAY; save()
     }
@@ -1901,7 +1971,13 @@ class GameView(ctx: Context) : View(ctx) {
         val coinGain = (15 + miniScore * 2).coerceAtMost(90)
         val fanGain = if (won) 20 + miniScore else 5
         coins += coinGain; fans += fanGain; mood = min(100, mood + 5); xp += 8
-        miniMessage = if (won) "Bravo, victoire ! 🏆 +$coinGain pièces, +$fanGain fans" else "Bien joué ! +$coinGain pièces, +$fanGain fans"
+        miniMessage = if (miniIdx == 9) {
+            val verdict = when { tourRight >= 7 -> "Reine de la tournée mondiale ! 👑"; tourRight >= 5 -> "Super voyageuse de star ! ✈"; tourRight >= 3 -> "Beau voyage, continue ! 🌍"; else -> "La carte va devenir ton amie ! 🌱" }
+            "$verdict $tourRight/8 capitales · série max $tourBestStreak · +$coinGain pièces, +$fanGain fans"
+        } else if (miniIdx == 8) {
+            val verdict = when { mathRight >= 9 -> "Idol très intelligente ! 👑"; mathRight >= 7 -> "Super cerveau de star ! 🌟"; mathRight >= 5 -> "Beau progrès ! 💗"; else -> "Continue, tu vas y arriver ! 🌱" }
+            "$verdict $mathRight/10 réponses · série max $mathBestStreak · +$coinGain pièces, +$fanGain fans"
+        } else if (won) "Bravo, victoire ! 🏆 +$coinGain pièces, +$fanGain fans" else "Bien joué ! +$coinGain pièces, +$fanGain fans"
         burst(width/2f, height*0.35f, def.color); Sfx.coin(); save()
     }
     private fun miniHeader(c: Canvas, info: String) {
@@ -1924,6 +2000,149 @@ class GameView(ctx: Context) : View(ctx) {
             btn(c, "mgcell$i", x, y, bw, cellH, label, colors[i % colors.size], Color.rgb(90,35,120))
         }
     }
+
+    // ----- Tournée mondiale : carte, capitales vues puis cachées -----
+    private data class TourCity(val capital: String, val country: String, val x: Float, val y: Float, val fact: String)
+    private val tourBank = listOf(
+        TourCity("Séoul", "Corée du Sud", 0.835f, 0.38f, "Séoul, capitale de la K-pop, brille de palais anciens et de néons."),
+        TourCity("Tokyo", "Japon", 0.88f, 0.35f, "Tokyo est l'une des plus grandes villes du monde."),
+        TourCity("Paris", "France", 0.475f, 0.30f, "Paris est surnommée la Ville Lumière."),
+        TourCity("Londres", "Royaume-Uni", 0.458f, 0.252f, "À Londres, on roule à gauche !"),
+        TourCity("Madrid", "Espagne", 0.452f, 0.348f, "Madrid est presque au centre de l'Espagne."),
+        TourCity("Rome", "Italie", 0.505f, 0.35f, "Rome a plus de 2 700 ans d'histoire."),
+        TourCity("Berlin", "Allemagne", 0.497f, 0.278f, "Le mur de Berlin est tombé en 1989."),
+        TourCity("Le Caire", "Égypte", 0.548f, 0.425f, "Près du Caire se dressent les pyramides de Gizeh."),
+        TourCity("Nairobi", "Kenya", 0.558f, 0.58f, "Nairobi est la porte des safaris du Kenya."),
+        TourCity("Washington", "États-Unis", 0.205f, 0.36f, "Washington, pas New York, est la capitale des États-Unis."),
+        TourCity("Ottawa", "Canada", 0.21f, 0.265f, "Ottawa, pas Toronto, est la capitale du Canada."),
+        TourCity("Mexico", "Mexique", 0.148f, 0.47f, "Mexico est bâtie sur l'ancienne cité aztèque Tenochtitlan."),
+        TourCity("Brasilia", "Brésil", 0.302f, 0.66f, "Brasilia, pas Rio, est la capitale du Brésil."),
+        TourCity("Buenos Aires", "Argentine", 0.265f, 0.80f, "Buenos Aires est la ville du tango."),
+        TourCity("Canberra", "Australie", 0.862f, 0.78f, "Canberra, pas Sydney, est la capitale de l'Australie."),
+        TourCity("New Delhi", "Inde", 0.685f, 0.44f, "New Delhi est la capitale de l'Inde, pays le plus peuplé."),
+        TourCity("Bangkok", "Thaïlande", 0.748f, 0.505f, "Bangkok est célèbre pour ses temples dorés."),
+        TourCity("Jakarta", "Indonésie", 0.782f, 0.625f, "Jakarta est sur l'île de Java, en Indonésie."),
+        TourCity("Reykjavik", "Islande", 0.402f, 0.195f, "Reykjavik est la capitale la plus au nord du monde."),
+        TourCity("Stockholm", "Suède", 0.502f, 0.20f, "Stockholm est construite sur 14 îles."),
+        TourCity("Athènes", "Grèce", 0.53f, 0.372f, "Athènes abrite l'Acropole et le Parthénon."),
+        TourCity("Ankara", "Turquie", 0.556f, 0.358f, "Ankara, pas Istanbul, est la capitale de la Turquie."),
+        TourCity("Pékin", "Chine", 0.792f, 0.355f, "Pékin abrite la Cité interdite."),
+        TourCity("Hanoï", "Vietnam", 0.762f, 0.475f, "Hanoï est la capitale du Vietnam, au nord du pays."),
+        TourCity("Lima", "Pérou", 0.198f, 0.68f, "Lima est sur la côte Pacifique du Pérou."),
+        TourCity("Santiago", "Chili", 0.222f, 0.825f, "Santiago est au pied de la cordillère des Andes."),
+        TourCity("Pretoria", "Afrique du Sud", 0.53f, 0.762f, "Pretoria est la capitale administrative de l'Afrique du Sud."),
+        TourCity("Wellington", "Nouvelle-Zélande", 0.925f, 0.852f, "Wellington est la capitale la plus au sud du monde."),
+        TourCity("Moscou", "Russie", 0.588f, 0.218f, "Moscou est célèbre pour la place Rouge."),
+        TourCity("Varsovie", "Pologne", 0.522f, 0.268f, "Varsovie est traversée par la Vistule.")
+    )
+    private fun newTourRound() {
+        if (miniRound >= tourOrder.size) return
+        val target = tourOrder[miniRound]
+        val picked = mutableListOf(target)
+        for (cand in tourBank.indices.shuffled()) {
+            if (picked.size >= 4) break
+            if (cand == target) continue
+            val far = picked.all { o ->
+                val dx = tourBank[cand].x - tourBank[o].x; val dy = tourBank[cand].y - tourBank[o].y
+                dx * dx + dy * dy > 0.016f
+            }
+            if (far) picked.add(cand)
+        }
+        for (cand in tourBank.indices.shuffled()) { if (picked.size >= 4) break; if (cand !in picked) picked.add(cand) }
+        tourPins = picked.shuffled(); tourPicked = -1; tourPhase = 0
+        tourPhaseUntil = SystemClock.elapsedRealtime() + 3600
+    }
+    private fun drawWorldMap(c: Canvas, mx: Float, my: Float, mw: Float, mh: Float) {
+        rr(c, mx, my, mw, mh, 24 * u(), Color.rgb(168, 216, 255))
+        // Continents stylisés, pastel, lisibles pour une jeune idol.
+        fun land(pts: List<Pair<Float, Float>>, color: Int) {
+            val path = Path()
+            pts.forEachIndexed { i, pt ->
+                val px = mx + pt.first * mw; val py = my + pt.second * mh
+                if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+            }
+            path.close(); paint.style = Paint.Style.FILL; paint.color = color; c.drawPath(path, paint)
+        }
+        land(listOf(0.03f to 0.28f, 0.10f to 0.14f, 0.24f to 0.10f, 0.33f to 0.20f, 0.30f to 0.34f, 0.24f to 0.42f, 0.17f to 0.52f, 0.12f to 0.44f, 0.05f to 0.38f), Color.rgb(168, 230, 180))
+        land(listOf(0.20f to 0.56f, 0.30f to 0.54f, 0.36f to 0.66f, 0.31f to 0.84f, 0.25f to 0.94f, 0.21f to 0.78f, 0.17f to 0.64f), Color.rgb(255, 205, 150))
+        land(listOf(0.42f to 0.24f, 0.47f to 0.14f, 0.55f to 0.16f, 0.57f to 0.30f, 0.52f to 0.40f, 0.46f to 0.40f, 0.43f to 0.32f), Color.rgb(255, 190, 220))
+        land(listOf(0.46f to 0.44f, 0.56f to 0.42f, 0.62f to 0.54f, 0.58f to 0.76f, 0.52f to 0.84f, 0.47f to 0.66f, 0.44f to 0.52f), Color.rgb(255, 224, 140))
+        land(listOf(0.57f to 0.16f, 0.76f to 0.10f, 0.92f to 0.18f, 0.90f to 0.34f, 0.82f to 0.48f, 0.76f to 0.66f, 0.72f to 0.52f, 0.66f to 0.56f, 0.62f to 0.42f, 0.57f to 0.30f), Color.rgb(190, 205, 255))
+        land(listOf(0.80f to 0.70f, 0.90f to 0.68f, 0.93f to 0.80f, 0.86f to 0.88f, 0.80f to 0.82f), Color.rgb(255, 180, 180))
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 2 * u(); paint.color = Color.argb(150, 255, 255, 255)
+        c.drawRoundRect(RectF(mx, my, mx + mw, my + mh), 24 * u(), 24 * u(), paint)
+        paint.style = Paint.Style.FILL
+    }
+    private fun drawTour(c: Canvas, now: Long) {
+        val w = width.toFloat()
+        if (!miniDone && tourPhase == 0 && now >= tourPhaseUntil) tourPhase = 1
+        if (!miniDone && tourPhase == 2 && now >= tourPhaseUntil) {
+            miniRound++
+            if (miniRound >= tourOrder.size) finishMini() else newTourRound()
+        }
+        val target = tourBank[tourOrder[min(miniRound, tourOrder.size - 1)]]
+        miniHeader(c, when {
+            miniDone -> "Tournée terminée ✈"
+            tourPhase == 0 -> "Concert ${miniRound + 1}/8 · 👀 mémorise les capitales !"
+            tourPhase == 1 -> "Concert ${miniRound + 1}/8 · $miniScore pts · série 🔥$tourStreak"
+            else -> "Concert ${miniRound + 1}/8 · $miniScore pts"
+        })
+        if (miniDone) return
+        val mx = 14 * u(); val my = 112 * u(); val mw = w - 28 * u(); val mh = 302 * u()
+        drawWorldMap(c, mx, my, mw, mh)
+        // Itinéraire de tournée : un point par concert, l'avion avance.
+        for (i in 0 until 8) {
+            val dx = w / 2 - 84 * u() + i * 24 * u()
+            paint.color = if (i < miniRound) Color.rgb(80, 200, 130) else if (i == miniRound) Color.rgb(255, 105, 160) else Color.argb(120, 255, 255, 255)
+            c.drawCircle(dx, my + mh + 18 * u(), if (i == miniRound) 8 * u() else 6 * u(), paint)
+        }
+        textFit(c, "✈", w / 2 - 84 * u() + miniRound * 24 * u(), my + mh + 12 * u(), 24 * u(), 15 * u(), Color.rgb(90, 35, 120))
+        tourPins.forEachIndexed { i, cityIdx ->
+            val city = tourBank[cityIdx]
+            val px = mx + city.x * mw; val py = my + city.y * mh
+            val isTarget = cityIdx == tourOrder[miniRound]
+            val col = when {
+                tourPhase == 2 && isTarget -> Color.rgb(60, 190, 110)
+                tourPhase == 2 && i == tourPicked -> Color.rgb(240, 90, 110)
+                else -> Color.rgb(255, 105, 160)
+            }
+            paint.color = Color.argb(90, 255, 255, 255); c.drawCircle(px, py, 17 * u(), paint)
+            paint.color = col; c.drawCircle(px, py, 13 * u(), paint)
+            textFit(c, "★", px, py + 6 * u(), 24 * u(), 16 * u(), Color.WHITE)
+            if (tourPhase == 1) buttons.add(Btn("mgcell$i", RectF(px - 30 * u(), py - 30 * u(), px + 30 * u(), py + 30 * u())))
+            if (tourPhase != 1) {
+                val label = "${city.capital} · ${city.country}"
+                paint.textSize = 12 * u(); paint.typeface = Typeface.DEFAULT_BOLD
+                val lw = min(paint.measureText(label) + 16 * u(), 150 * u())
+                val lx = (px - lw / 2).coerceIn(mx + 4 * u(), mx + mw - lw - 4 * u())
+                val ly = if (py > my + mh - 52 * u()) py - 40 * u() else py + 16 * u()
+                rr(c, lx, ly, lw, 24 * u(), 12 * u(), Color.argb(238, 255, 255, 255))
+                textFit(c, label, lx + lw / 2, ly + 17 * u(), lw - 10 * u(), 12 * u(), Color.rgb(90, 35, 120))
+            }
+        }
+        val cardY = my + mh + 34 * u()
+        rr(c, 16 * u(), cardY, w - 32 * u(), 104 * u(), 22 * u(), Color.argb(240, 255, 255, 255))
+        when (tourPhase) {
+            0 -> {
+                textFit(c, "👀 Regarde bien : les capitales vont disparaître…", w / 2, cardY + 36 * u(), w - 60 * u(), 17 * u(), Color.rgb(90, 35, 120))
+                val frac = ((tourPhaseUntil - now).toFloat() / 3600f).coerceIn(0f, 1f)
+                rr(c, 36 * u(), cardY + 56 * u(), w - 72 * u(), 14 * u(), 7 * u(), Color.argb(70, 160, 130, 200))
+                rr(c, 36 * u(), cardY + 56 * u(), (w - 72 * u()) * frac, 14 * u(), 7 * u(), Color.rgb(60, 190, 170))
+                textFit(c, "Ensuite, retrouve ${target.capital} de mémoire !", w / 2, cardY + 92 * u(), w - 60 * u(), 15 * u(), Color.rgb(110, 50, 130), false)
+            }
+            1 -> {
+                textFit(c, "🎤 Où est ${target.capital} ?", w / 2, cardY + 40 * u(), w - 60 * u(), 24 * u(), Color.rgb(200, 60, 140))
+                textFit(c, "Capitale : ${target.country} · touche la bonne étoile ★", w / 2, cardY + 72 * u(), w - 60 * u(), 16 * u(), Color.rgb(110, 50, 130), false)
+                textFit(c, "Bonne capitale : +15 pts, plus bonus de série 🔥", w / 2, cardY + 94 * u(), w - 60 * u(), 14 * u(), Color.rgb(130, 100, 160), false)
+            }
+            else -> {
+                val good = tourPins.getOrNull(tourPicked) == tourOrder[miniRound]
+                textFit(c, if (good) "🎉 Bravo, concert à ${target.capital} !" else "C'était ${target.capital} (${target.country})", w / 2, cardY + 34 * u(), w - 60 * u(), 19 * u(), if (good) Color.rgb(50, 160, 100) else Color.rgb(200, 60, 110))
+                wrap(c, target.fact, w / 2, cardY + 62 * u(), w - 76 * u(), 15 * u(), Color.rgb(90, 45, 120))
+            }
+        }
+    }
+
     private fun drawMiniPlay(c: Canvas) {
         val now = SystemClock.elapsedRealtime(); val w = width.toFloat()
         when (miniIdx) {
@@ -1982,6 +2201,53 @@ class GameView(ctx: Context) : View(ctx) {
                 miniHeader(c, "Manche ${miniRound+1}/5 · score $miniScore · $starHint")
                 gridButtons(c, 3, 3, 122*u(), 118*u(), List(9){"☁"}, listOf(Color.argb(235,255,255,255), Color.rgb(255,232,245), Color.rgb(228,238,255)))
             }
+            8 -> {
+                if (!miniDone && mathMode >= 0 && mathFeedbackUntil > 0 && now >= mathFeedbackUntil) {
+                    mathFeedbackUntil = 0; mathPicked = -1; mathFeedback = ""
+                    if (mathPos >= 10) finishMini() else newMathQuestion()
+                }
+                miniHeader(c, when {
+                    miniDone -> "École terminée 🎓"
+                    mathMode < 0 -> "Choisis ta matière, future idol intelligente !"
+                    else -> "Question ${min(mathPos + 1, 10)}/10 · $miniScore pts · série 🔥$mathStreak"
+                })
+                if (mathMode < 0 && !miniDone) {
+                    drawIdol(c, w/2, 168*u(), u()*0.82f, hairColor, hairStyle, outfitIdx, skin, 0, (sin(now/320.0)*4*u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
+                    textFit(c, "Une idol intelligente brille encore plus ✨", w/2, 248*u(), w-40*u(), 17*u(), Color.rgb(90,35,120))
+                    val modes = listOf("✖ Multiplication", "➕ Addition", "➖ Soustraction", "➗ Division", "🌈 Mélange maths", "🎓 Culture générale")
+                    val modeCols = listOf(Color.rgb(255,126,182), Color.rgb(94,200,170), Color.rgb(255,170,40), Color.rgb(126,200,255), Color.rgb(179,136,255), Color.rgb(80,170,255))
+                    modes.forEachIndexed { i, label ->
+                        val bw = (w - 42*u()) / 2; val x = 16*u() + (i % 2) * (bw + 10*u()); val y = 282*u() + (i / 2) * 92*u()
+                        btn(c, "mgmode$i", x, y, bw, 78*u(), label, modeCols[i])
+                    }
+                    textFit(c, "10 questions · points, pièces et fans à gagner", w/2, 574*u(), w-40*u(), 15*u(), Color.rgb(110,50,130), false)
+                } else if (!miniDone) {
+                    rr(c, 20*u(), 112*u(), w-40*u(), 138*u(), 24*u(), Color.WHITE)
+                    textFit(c, when (mathOp) { 0 -> "✖ Table de multiplication"; 1 -> "➕ Addition"; 2 -> "➖ Soustraction"; 3 -> "➗ Division"; else -> "🎓 Culture générale" },
+                        w/2, 140*u(), w-70*u(), 15*u(), Color.rgb(130,100,160), false)
+                    if (mathOp == 4) wrap(c, mathQuestion, w/2, 184*u(), w-76*u(), 21*u(), Color.rgb(90,35,120))
+                    else textFit(c, mathQuestion, w/2, 198*u(), w-70*u(), 42*u(), Color.rgb(90,35,120))
+                    val cols = listOf(Color.rgb(255,183,213), Color.rgb(186,225,255), Color.rgb(190,255,230), Color.rgb(255,224,130))
+                    mathChoiceLabels.forEachIndexed { i, label ->
+                        val bw = (w - 42*u()) / 2; val x = 16*u() + (i % 2) * (bw + 10*u()); val y = 276*u() + (i / 2) * 92*u()
+                        val col = when {
+                            mathFeedbackUntil > 0 && mathOp != 4 && i == mathChoices.indexOf(mathAnswer) -> Color.rgb(80,200,130)
+                            mathFeedbackUntil > 0 && mathOp == 4 && i == mathAnswer -> Color.rgb(80,200,130)
+                            mathFeedbackUntil > 0 && i == mathPicked -> Color.rgb(240,90,110)
+                            else -> cols[i % cols.size]
+                        }
+                        btn(c, "mgchoice$i", x, y, bw, 78*u(), label, col, if (mathFeedbackUntil > 0 && (i == mathPicked || (mathOp == 4 && i == mathAnswer) || (mathOp != 4 && i == mathChoices.indexOf(mathAnswer)))) Color.WHITE else Color.rgb(90,35,120))
+                    }
+                    if (mathFeedback.isNotEmpty()) {
+                        rr(c, 20*u(), 472*u(), w-40*u(), 104*u(), 20*u(), Color.argb(238,255,255,255))
+                        wrap(c, mathFeedback, w/2, 508*u(), w-72*u(), 16*u(), Color.rgb(90,45,120))
+                    } else {
+                        textFit(c, "Bonne réponse : +10 pts, plus bonus de série 🔥", w/2, 508*u(), w-40*u(), 15*u(), Color.rgb(110,50,130), false)
+                        textFit(c, "Total école : $mathRightTotal bonne(s) réponse(s)", w/2, 538*u(), w-40*u(), 14*u(), Color.rgb(130,100,160), false)
+                    }
+                }
+            }
+            9 -> drawTour(c, now)
             else -> {
                 val pos = ((now-rhythmStart) % 1600) / 1600f
                 val needle = if (pos < 0.5f) pos*2 else (1-pos)*2
@@ -2008,6 +2274,119 @@ class GameView(ctx: Context) : View(ctx) {
         Triple("Un fan meeting permet de…", listOf("Rencontrer les fans","Dormir","Faire les courses"), 0),
         Triple("Le concept d'un groupe, c'est…", listOf("Son univers et son style","Son âge","Son adresse"), 0)
     )
+
+    private data class CultureQ(val q: String, val choices: List<String>, val good: Int, val explain: String)
+    private val cultureBank = listOf(
+        CultureQ("Quelle est la capitale de la Corée du Sud ?", listOf("Séoul", "Tokyo", "Pékin", "Bangkok"), 0, "Séoul est la capitale de la Corée du Sud, le pays de la K-pop !"),
+        CultureQ("Quelle planète est surnommée la planète rouge ?", listOf("Vénus", "Mars", "Jupiter", "Mercure"), 1, "Mars paraît rouge à cause de la rouille de son sol."),
+        CultureQ("Combien de côtés a un hexagone ?", listOf("5", "6", "7", "8"), 1, "Hexa veut dire six en grec : un hexagone a 6 côtés."),
+        CultureQ("Quel océan borde l'ouest de la France ?", listOf("Pacifique", "Indien", "Atlantique", "Arctique"), 2, "La Bretagne et la côte ouest donnent sur l'océan Atlantique."),
+        CultureQ("Qui a peint la Joconde ?", listOf("Picasso", "Monet", "Van Gogh", "Léonard de Vinci"), 3, "La Joconde est l'œuvre de Léonard de Vinci, artiste de la Renaissance."),
+        CultureQ("Quel gaz les plantes absorbent-elles pour grandir ?", listOf("Dioxyde de carbone", "Hélium", "Azote pur", "Hydrogène"), 0, "Les plantes absorbent le CO₂ et rejettent de l'oxygène : la photosynthèse."),
+        CultureQ("Combien de minutes y a-t-il dans 2 heures et demie ?", listOf("120", "140", "150", "180"), 2, "2 h = 120 min, plus 30 min : 150 minutes."),
+        CultureQ("Quel est le plus long fleuve de France ?", listOf("La Seine", "La Loire", "Le Rhône", "La Garonne"), 1, "La Loire mesure environ 1 006 km, c'est le plus long fleuve français."),
+        CultureQ("Dans quel pays se trouvent les pyramides de Gizeh ?", listOf("Mexique", "Grèce", "Égypte", "Turquie"), 2, "Les pyramides de Gizeh sont en Égypte, près du Caire."),
+        CultureQ("Quel instrument mesure la température ?", listOf("Baromètre", "Thermomètre", "Compas", "Balance"), 1, "Le thermomètre mesure la température, en degrés Celsius."),
+        CultureQ("Combien de joueurs d'une équipe de football sont sur le terrain ?", listOf("9", "10", "11", "12"), 2, "Une équipe de football joue à 11 contre 11."),
+        CultureQ("Quel est le symbole chimique de l'eau ?", listOf("CO₂", "O₂", "H₂O", "NaCl"), 2, "H₂O : deux atomes d'hydrogène et un d'oxygène."),
+        CultureQ("Quelle langue parle-t-on au Brésil ?", listOf("Espagnol", "Portugais", "Français", "Italien"), 1, "Au Brésil, la langue officielle est le portugais."),
+        CultureQ("Qui a écrit « Le Petit Prince » ?", listOf("Victor Hugo", "Jules Verne", "Antoine de Saint-Exupéry", "Molière"), 2, "Antoine de Saint-Exupéry a écrit et dessiné Le Petit Prince."),
+        CultureQ("Quel animal est le plus grand mammifère du monde ?", listOf("Éléphant", "Baleine bleue", "Girafe", "Hippopotame"), 1, "La baleine bleue peut mesurer plus de 25 mètres !"),
+        CultureQ("En quelle année l'homme a-t-il marché sur la Lune ?", listOf("1959", "1969", "1979", "1989"), 1, "Le 20 juillet 1969, Apollo 11 se pose sur la Lune."),
+        CultureQ("Quelle est la capitale du Japon ?", listOf("Kyoto", "Osaka", "Tokyo", "Nagoya"), 2, "Tokyo est la capitale du Japon."),
+        CultureQ("Combien de continents compte-t-on le plus souvent ?", listOf("5", "6", "7", "8"), 2, "On compte le plus souvent 7 continents, dont l'Antarctique."),
+        CultureQ("Quel organe pompe le sang dans le corps ?", listOf("Le foie", "Le cœur", "Le poumon", "Le rein"), 1, "Le cœur pompe le sang vers tout le corps."),
+        CultureQ("Quelle note vient après le sol dans la gamme ?", listOf("Fa", "La", "Si", "Do"), 1, "Do, ré, mi, fa, sol, la, si : après le sol vient le la."),
+        CultureQ("Quel pays a la plus grande population du monde ?", listOf("Chine", "États-Unis", "Inde", "Indonésie"), 2, "L'Inde a dépassé la Chine et compte plus de 1,4 milliard d'habitants."),
+        CultureQ("Combien de faces a un cube ?", listOf("4", "6", "8", "12"), 1, "Un cube a 6 faces carrées, comme un dé."),
+        CultureQ("Quel scientifique a formulé la loi de la gravitation ?", listOf("Einstein", "Newton", "Pasteur", "Galilée"), 1, "Isaac Newton a formulé la gravitation universelle au XVIIe siècle."),
+        CultureQ("Quelle mer sépare la France de l'Angleterre ?", listOf("Mer du Nord", "Manche", "Méditerranée", "Mer Baltique"), 1, "La Manche sépare la côte nord de la France de l'Angleterre."),
+        CultureQ("Quelle est la capitale de l'Espagne ?", listOf("Barcelone", "Madrid", "Séville", "Valence"), 1, "Madrid, au centre du pays, est la capitale de l'Espagne."),
+        CultureQ("Quelle est la capitale de l'Italie ?", listOf("Venise", "Milan", "Rome", "Naples"), 2, "Rome, la ville éternelle, est la capitale de l'Italie."),
+        CultureQ("Quelle est la capitale de l'Allemagne ?", listOf("Munich", "Berlin", "Hambourg", "Cologne"), 1, "Berlin est la capitale de l'Allemagne, réunifiée en 1990."),
+        CultureQ("Quelle est la capitale du Canada ?", listOf("Toronto", "Montréal", "Vancouver", "Ottawa"), 3, "Piège classique : la capitale du Canada est Ottawa, pas Toronto !"),
+        CultureQ("Quelle est la capitale de l'Australie ?", listOf("Sydney", "Canberra", "Melbourne", "Perth"), 1, "Autre piège : la capitale de l'Australie est Canberra."),
+        CultureQ("Quelle est la capitale de l'Égypte ?", listOf("Alexandrie", "Le Caire", "Louxor", "Assouan"), 1, "Le Caire, au bord du Nil, est la capitale de l'Égypte."),
+        CultureQ("En quelle année commence la Révolution française ?", listOf("1689", "1789", "1889", "1989"), 1, "1789 : la prise de la Bastille a lieu le 14 juillet 1789."),
+        CultureQ("En quelle année se termine la Seconde Guerre mondiale ?", listOf("1918", "1939", "1945", "1953"), 2, "La Seconde Guerre mondiale se termine en 1945."),
+        CultureQ("En quelle année tombe le mur de Berlin ?", listOf("1979", "1989", "1999", "2009"), 1, "Le mur de Berlin tombe le 9 novembre 1989."),
+        CultureQ("Quelle est la plus haute montagne du monde ?", listOf("Mont Blanc", "Kilimandjaro", "Everest", "Fuji"), 2, "L'Everest, dans l'Himalaya, culmine à 8 849 mètres."),
+        CultureQ("Quel est le plus grand désert chaud du monde ?", listOf("Gobi", "Sahara", "Kalahari", "Atacama"), 1, "Le Sahara, en Afrique du Nord, est le plus grand désert chaud."),
+        CultureQ("Qui a écrit les fables du Corbeau et du Renard ?", listOf("Molière", "La Fontaine", "Perrault", "Voltaire"), 1, "Jean de La Fontaine a écrit ces fables célèbres au XVIIe siècle."),
+        CultureQ("Combien de secondes y a-t-il dans une heure ?", listOf("600", "3 000", "3 600", "6 000"), 2, "60 minutes × 60 secondes = 3 600 secondes."),
+        CultureQ("Quel pays a inventé les Jeux olympiques antiques ?", listOf("Italie", "Grèce", "Égypte", "France"), 1, "Les Jeux olympiques sont nés en Grèce antique, à Olympie.")
+    )
+    private fun startMathMode(mode: Int) {
+        if (miniIdx != 8 || miniDone) return
+        mathMode = mode; mathPos = 0; mathRight = 0; mathStreak = 0; mathBestStreak = 0
+        miniScore = 0; mathFeedback = ""; mathPicked = -1; mathFeedbackUntil = 0
+        if (mode == 5) cultureOrder = cultureBank.indices.shuffled().take(10)
+        newMathQuestion(); Sfx.sparkle()
+    }
+    private fun newMathQuestion() {
+        mathPicked = -1; mathFeedback = ""
+        if (mathMode == 5) {
+            val q = cultureBank[cultureOrder[mathPos]]
+            mathOp = 4; mathQuestion = q.q; mathChoiceLabels = q.choices; mathAnswer = q.good; mathExplain = q.explain
+            mathChoices = q.choices.indices.toList(); return
+        }
+        mathOp = if (mathMode == 4) Random.nextInt(4) else mathMode
+        val level = (when { mathPos < 3 -> 0; mathPos < 7 -> 1; else -> 2 } + if (mathStreak >= 4) 1 else 0).coerceAtMost(2)
+        when (mathOp) {
+            0 -> { // Multiplication : tables
+                mathA = when (level) { 0 -> Random.nextInt(2, 6); 1 -> Random.nextInt(3, 10); else -> listOf(6,7,8,9,11,12).random() }
+                mathB = when (level) { 0 -> Random.nextInt(2, 10); 1 -> Random.nextInt(3, 10); else -> Random.nextInt(4, 10) }
+                mathAnswer = mathA * mathB
+                mathQuestion = "$mathA × $mathB = ?"
+                mathExplain = "Astuce : $mathA × $mathB, c'est $mathA × ${mathB - 1} + $mathA = ${mathA * (mathB - 1)} + $mathA = $mathAnswer."
+            }
+            1 -> { // Addition
+                mathA = when (level) { 0 -> Random.nextInt(7, 50); 1 -> Random.nextInt(25, 90); else -> Random.nextInt(57, 190) }
+                mathB = when (level) { 0 -> Random.nextInt(6, 40); 1 -> Random.nextInt(18, 80); else -> Random.nextInt(38, 150) }
+                mathAnswer = mathA + mathB
+                mathQuestion = "$mathA + $mathB = ?"
+                val tens = (mathB / 10) * 10; val units = mathB % 10
+                mathExplain = "Astuce : $mathA + $tens = ${mathA + tens}, puis + $units = $mathAnswer."
+            }
+            2 -> { // Soustraction, résultat toujours positif
+                mathA = when (level) { 0 -> Random.nextInt(15, 61); 1 -> Random.nextInt(42, 121); else -> Random.nextInt(85, 221) }
+                mathB = Random.nextInt(6, mathA - 3)
+                mathAnswer = mathA - mathB
+                mathQuestion = "$mathA − $mathB = ?"
+                mathExplain = "Astuce : compte de $mathB jusqu'à $mathA, l'écart est $mathAnswer. Vérifie : $mathAnswer + $mathB = $mathA."
+            }
+            else -> { // Division exacte, inverse de la multiplication
+                mathB = when (level) { 0 -> Random.nextInt(2, 7); 1 -> Random.nextInt(3, 10); else -> Random.nextInt(4, 13) }
+                val quotient = when (level) { 0 -> Random.nextInt(2, 10); 1 -> Random.nextInt(3, 11); else -> Random.nextInt(6, 13) }
+                mathA = mathB * quotient; mathAnswer = quotient
+                mathQuestion = "$mathA ÷ $mathB = ?"
+                mathExplain = "Astuce : cherche la table de $mathB. $quotient × $mathB = $mathA, donc $mathA ÷ $mathB = $quotient."
+            }
+        }
+        val wrong = linkedSetOf<Int>()
+        val offsets = listOf(1, -1, 2, -2, 10, -10, mathA, mathB, 5, -5, 3, -3).shuffled()
+        for (o in offsets) { val v = mathAnswer + o; if (v >= 0 && v != mathAnswer) wrong.add(v); if (wrong.size >= 3) break }
+        var extra = 4
+        while (wrong.size < 3) { val v = mathAnswer + extra; if (v != mathAnswer) wrong.add(v); extra += 3 }
+        mathChoices = (wrong.toList() + mathAnswer).shuffled()
+        mathChoiceLabels = mathChoices.map { it.toString() }
+    }
+    private fun mathChoice(i: Int) {
+        if (miniIdx != 8 || miniDone || mathMode < 0 || mathFeedbackUntil > 0 || i !in mathChoiceLabels.indices) return
+        mathPicked = i; mathAnsweredTotal++
+        val good = if (mathOp == 4) i == mathAnswer else mathChoices.getOrNull(i) == mathAnswer
+        if (good) {
+            mathRight++; mathRightTotal++; mathStreak++; mathBestStreak = max(mathBestStreak, mathStreak)
+            val gain = 10 + min(10, (mathStreak - 1) * 2)
+            miniScore += gain; Sfx.perfect(); burst(width/2f, 240*u(), Color.rgb(80,170,255))
+            mathFeedback = "Bravo ! +$gain pts ${if (mathStreak >= 2) "· série 🔥$mathStreak " else ""}· $mathExplain"
+        } else {
+            mathStreak = 0; Sfx.miss()
+            val rightLabel = if (mathOp == 4) mathChoiceLabels[mathAnswer] else mathAnswer.toString()
+            mathFeedback = "Pas grave, on apprend ! La bonne réponse : $rightLabel. $mathExplain"
+        }
+        mathPos++; mathFeedbackUntil = SystemClock.elapsedRealtime() + 2100; save()
+    }
     private fun miniCell(i: Int) {
         if (miniDone || i < 0) return
         val now = SystemClock.elapsedRealtime()
@@ -2033,6 +2412,16 @@ class GameView(ctx: Context) : View(ctx) {
                     if (bubbleInput>=bubbleRecipe.size) { miniRound++; miniScore=miniRound; if (miniRound>=3) finishMini() else newBubble() }
                 } else { Sfx.miss(); bubbleInput=0; bubbleShowUntil=now+1800 }
             }
+            9 -> {
+                if (tourPhase != 1 || i !in tourPins.indices) return
+                tourPicked = i; tourPhase = 2; tourPhaseUntil = now + 2800; tourAnsweredTotal++
+                if (tourPins[i] == tourOrder[miniRound]) {
+                    tourRight++; tourRightTotal++; tourStreak++; tourBestStreak = max(tourBestStreak, tourStreak)
+                    miniScore += 15 + min(tourStreak - 1, 4) * 2
+                    Sfx.perfect(); burst(width / 2f, 260 * u(), Color.rgb(60, 190, 170))
+                } else { tourStreak = 0; Sfx.miss() }
+                save()
+            }
             6 -> {
                 starAttempts++
                 if (i == miniTarget) { miniScore += max(20, 110-starAttempts*15); Sfx.perfect(); miniRound++; starAttempts=0; miniTarget=Random.nextInt(9); starHint="Trouvée ! ⭐"; if (miniRound>=5) finishMini() }
@@ -2041,6 +2430,7 @@ class GameView(ctx: Context) : View(ctx) {
         }
     }
     private fun miniChoice(i: Int) {
+        if (miniIdx == 8) { mathChoice(i); return }
         if (miniIdx != 3 || miniDone || quizPos >= quizOrder.size) return
         val q = quizBank[quizOrder[quizPos]]
         // Mélange stable par question : la bonne réponse n'est pas toujours en premier.
@@ -2135,7 +2525,7 @@ class GameView(ctx: Context) : View(ctx) {
                     vocal = 10; dance = 10; charisma = 10; style = 10
                     ownedOutfits = mutableSetOf(0, 1); cardCounts = IntArray(CARDS.size)
                     bestScores = IntArray(Songs.list.size); plays = 0; pulls = 0; activities = 0
-                    claimedQuests = mutableSetOf(); miniPlays = 0; miniWins = 0; bestMini = IntArray(8)
+                    claimedQuests = mutableSetOf(); miniPlays = 0; miniWins = 0; bestMini = IntArray(10); mathRightTotal = 0; mathAnsweredTotal = 0; tourRightTotal = 0; tourAnsweredTotal = 0
                 }
                 ownedOutfits.add(outfitIdx)
                 screen = Screen.HUB
@@ -2177,21 +2567,21 @@ class GameView(ctx: Context) : View(ctx) {
                     val pos = unlocked.indexOf(karaSong).coerceAtLeast(0)
                     val next = cycle(pos, if (id == "kara_next") 1 else -1, unlocked.size)
                     karaSong = unlocked[next]
-                    karaRaw = null; karaProcessed = null; karaState = 0; karaStars = 0
+                    karaRaw = null; karaProcessed = null; karaState = 0; karaStars = 0; karaJudge = null
                     if (unlocked.size == 1) popup = "Les autres chansons se débloquent en gagnant des fans sur scène ❤"
                 }
             }
             id.startsWith("kara_mode") -> {
                 val m = id.removePrefix("kara_mode").toIntOrNull() ?: 1
-                if (m != karaMode && karaState != 2 && karaState != 3 && karaState != 5) {
+                if (m != karaMode && karaState != 2 && karaState != 3 && karaState != 5 && karaState != 6) {
                     karaMode = m
                     if (karaRaw != null) processTake(reward = false)
                 }
             }
-            id == "kara_record" -> if (karaState == 0 || karaState == 4) askRecord()
+            id == "kara_record" -> if (karaState == 0 || karaState == 4 || karaState == 6) askRecord()
             id == "kara_stop" -> karaStopFlag = true
             id == "kara_cancel" -> { karaToken++; karaState = 0 }
-            id == "kara_play" -> if (karaState == 4) playTake()
+            id == "kara_play" -> if (karaState == 4 || karaState == 6) playTake()
             id == "kara_stopplay" -> { voicePlayer.stop(); music.stop(); karaState = 4 }
             id == "kara_wait" -> { }
             id.startsWith("mini") && id.removePrefix("mini").toIntOrNull() != null -> startMini(id.removePrefix("mini").toInt())
@@ -2199,6 +2589,7 @@ class GameView(ctx: Context) : View(ctx) {
             id == "minilist" -> screen = Screen.MINIGAMES
             id.startsWith("mgcell") -> miniCell(id.removePrefix("mgcell").toIntOrNull() ?: -1)
             id.startsWith("mgchoice") -> miniChoice(id.removePrefix("mgchoice").toIntOrNull() ?: -1)
+            id.startsWith("mgmode") -> startMathMode(id.removePrefix("mgmode").toIntOrNull() ?: -1)
             id == "mgtap" -> miniTap()
             id.startsWith("act_") -> activity(id)
             id.startsWith("play") && id.removePrefix("play").toIntOrNull() != null -> startSong(id.removePrefix("play").toInt())
@@ -2299,6 +2690,7 @@ class GameView(ctx: Context) : View(ctx) {
             val pad = if (modal) 16 * u() else 4 * u()
             for (b in buttons.reversed()) {
                 if (popup != null && b.id != "popok") continue
+                if (screen == Screen.KARAOKE && karaState == 6 && b.id !in listOf("kara_play", "kara_record", "back")) continue
                 if (screen == Screen.MINI_PLAY && miniDone && b.id !in listOf("miniagain", "minilist", "back")) continue
                 if (popup == null && pendingEvent >= 0 && !b.id.startsWith("event")) continue
                 val hit = RectF(b.r.left - pad, b.r.top - pad, b.r.right + pad, b.r.bottom + pad)
