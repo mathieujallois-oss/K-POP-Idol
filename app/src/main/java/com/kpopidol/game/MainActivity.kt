@@ -1,5 +1,6 @@
 package com.kpopidol.game
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.graphics.Canvas
@@ -9,10 +10,16 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
+import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AutomaticGainControl
+import android.media.audiofx.NoiseSuppressor
 import android.media.AudioTrack
 import android.os.Build
 import android.os.Bundle
@@ -158,11 +165,13 @@ val CARDS = listOf(
 class MusicEngine {
     @Volatile var playing = false
     @Volatile var volume = 0.9f
+    @Volatile var backing = false // karaoké : instrumental sans la voix synthétique
     private var thread: Thread? = null
     private var track: AudioTrack? = null
 
-    fun start(song: Song, startAtMs: Long, loop: Boolean, startOffsetSec: Double = 0.0) {
+    fun start(song: Song, startAtMs: Long, loop: Boolean, startOffsetSec: Double = 0.0, backingMode: Boolean = false) {
         stop()
+        backing = backingMode
         playing = true
         thread = Thread {
             try {
@@ -257,7 +266,7 @@ class MusicEngine {
         // Mélodie principale chantée. Au refrain, une quinte et une octave
         // donnent l'effet « toutes les voix ensemble », sans paroles reprises.
         val note = song.melody[step % song.melody.size]
-        if (note > 0) {
+        if (note > 0 && !backing) {
             val env = min(1.0, stepT * 10.0) * (1.0 - stepT * 0.38)
             v += voice(t, note, env, if (chorus) 1.0 else 0.85) * 0.36
             if (chorus) {
@@ -270,7 +279,7 @@ class MusicEngine {
 
         // Réponses chantées très courtes dans les respirations du refrain :
         // une voyelle synthétique, aucun mot ni hook existant.
-        if (chorus && note == 0 && step % 2 == 0) {
+        if (!backing && chorus && note == 0 && step % 2 == 0) {
             val env = min(1.0, stepT * 12.0) * (1.0 - stepT)
             v += voice(t, root + 24, env, 0.85) * 0.10
             v += voice(t, root + 31, env, 0.6) * 0.05
@@ -278,7 +287,7 @@ class MusicEngine {
 
         // Cris de groupe synthétiques « hey ! » sur les temps 2 et 4 du refrain :
         // aucun mot repris, juste une voyelle courte en chœur, très identifiable.
-        if (chorus && beatIndex % 2 == 1 && beatT < 0.22) {
+        if (!backing && chorus && beatIndex % 2 == 1 && beatT < 0.22) {
             val env = min(1.0, beatT * 30.0) * (1.0 - beatT / 0.22)
             v += voice(t, root + 24, env, 1.0) * 0.16
             v += voice(t, root + 31, env, 0.8) * 0.11
@@ -417,6 +426,12 @@ class MainActivity : Activity() {
         game = GameView(this)
         setContentView(game)
     }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 77) {
+            game.onMicPermission(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
+        }
+    }
     override fun onResume() { super.onResume(); game.onResume() }
     override fun onPause() { super.onPause(); game.onPause() }
     @Deprecated("Deprecated in Java")
@@ -425,7 +440,7 @@ class MainActivity : Activity() {
 
 // ---------- Jeu ----------
 
-enum class Screen { TITLE, CREATE, HUB, STAGE_SELECT, RHYTHM, RESULT, WARDROBE, CARDS, QUESTS, JUKEBOX, HELP, MINIGAMES, MINI_PLAY }
+enum class Screen { TITLE, CREATE, HUB, STAGE_SELECT, RHYTHM, RESULT, WARDROBE, CARDS, QUESTS, JUKEBOX, HELP, MINIGAMES, MINI_PLAY, KARAOKE }
 
 data class Btn(val id: String, val r: RectF)
 data class RNote(val time: Double, val lane: Int, var judged: Boolean = false, var hit: Boolean = false)
@@ -495,6 +510,49 @@ class GameView(ctx: Context) : View(ctx) {
     private var resultCoins = 0; private var resultFans = 0; private var resultGrade = "C"
     private var laneFlash = LongArray(4)
 
+    // Studio karaoké : chanter sur l'instrumental, filtre K-pop local.
+    // Paroles faciles et 100 % originales, écrites pour le jeu.
+    private val karaLyrics = listOf(
+        listOf(
+            "Je brille, je brille dans la nuit ♪",
+            "Mon cœur danse, il me dit oui ♪",
+            "La la la, on chante ensemble ♪",
+            "Nos étoiles brillent, ça nous ressemble ♪"
+        ),
+        listOf(
+            "Néon rose, pas de danse, on y va ♪",
+            "Ton sourire fait battre mon cœur, la la ♪",
+            "On tourne, on saute, on ne s'arrête pas ♪",
+            "Poussière d'étoiles, regarde-moi ♪"
+        ),
+        listOf(
+            "Cœur de cristal, je suis ta lumière ♪",
+            "Je chante fort, plus rien ne me fait peur ♪",
+            "La la la, la nuit devient claire ♪",
+            "Main dans la main, on brille en chœur ♪"
+        ),
+        listOf(
+            "Brille plus fort, c'est notre moment ♪",
+            "Toutes ensemble, on chante en dansant ♪",
+            "La la la, le public nous appelle ♪",
+            "On est des étoiles, on est éternelles ♪"
+        )
+    )
+    private var karaSong = 0
+    private var karaMode = 1 // 0 naturel, 1 K-pop doux, 2 K-pop star
+    private var karaState = 0 // 0 prêt, 1 décompte, 2 enregistrement, 3 traitement, 4 prêt à écouter, 5 lecture
+    private var karaToken = 0
+    private var karaCountEnd = 0L
+    private var karaStartAt = 0L
+    private var karaDurationMs = 0L
+    @Volatile private var karaLevel = 0f
+    @Volatile private var karaStopFlag = false
+    private var karaRaw: FloatArray? = null
+    private var karaProcessed: FloatArray? = null
+    private var karaStars = 0
+    private var karaRewarded = false
+    private val voicePlayer = VoicePlayer()
+
     private val events = listOf(
         Triple("Ta copine du groupe a le trac avant le cours de danse.", "L'encourager ♥", "Danser avec elle"),
         Triple("Un fan t'a dessiné un superbe portrait !", "Le remercier", "L'accrocher au mur"),
@@ -524,8 +582,8 @@ class GameView(ctx: Context) : View(ctx) {
         })
     }
 
-    fun onResume() { if (soundOn && screen != Screen.RHYTHM) startMenuMusic() }
-    fun onPause() { music.stop(); save() }
+    fun onResume() { if (soundOn && screen != Screen.RHYTHM && screen != Screen.KARAOKE) startMenuMusic() }
+    fun onPause() { cancelKaraoke(); music.stop(); save() }
     fun onBack(): Boolean {
         if (popup != null) { popup = null; popupCard = -1; return true }
         if (pendingEvent >= 0) return true // choisir une option pour fermer l'événement
@@ -534,6 +592,7 @@ class GameView(ctx: Context) : View(ctx) {
             Screen.CREATE -> { screen = createReturn; true }
             Screen.RHYTHM -> { music.stop(); screen = Screen.STAGE_SELECT; startMenuMusic(); true }
             Screen.MINI_PLAY -> { screen = Screen.MINIGAMES; true }
+            Screen.KARAOKE -> { closeKaraoke(); true }
             else -> { screen = if (created) Screen.HUB else Screen.TITLE; true }
         }
     }
@@ -890,6 +949,7 @@ class GameView(ctx: Context) : View(ctx) {
             Screen.HELP -> drawHelp(c)
             Screen.MINIGAMES -> drawMinigames(c)
             Screen.MINI_PLAY -> drawMiniPlay(c)
+            Screen.KARAOKE -> drawKaraoke(c)
         }
         drawParticles(c, dt)
         // File d'attente : le message d'abord (OK), puis l'événement.
@@ -938,7 +998,7 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "♪ v1.5 NOUVEAU SON · refrain dès l'accueil · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "🎤 v1.6 STUDIO KARAOKÉ · chante avec le filtre K-pop · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
@@ -1047,7 +1107,9 @@ class GameView(ctx: Context) : View(ctx) {
             val y = 536 * u() + (i / 3) * 62 * u()
             btn(c, m.first, x, y, mw, 52 * u(), m.second, Color.rgb(122, 82, 200))
         }
-        btn(c, "minigames", 16 * u(), 662 * u(), w - 32 * u(), 56 * u(), "🎮  MINI-JEUX", Color.rgb(255, 170, 40), Color.WHITE, "8 jeux · gagne pièces et fans")
+        val halfW = (w - 40 * u()) / 2
+        btn(c, "minigames", 16 * u(), 662 * u(), halfW, 56 * u(), "🎮 MINI-JEUX", Color.rgb(255, 170, 40), Color.WHITE, "8 jeux · pièces et fans")
+        btn(c, "karaoke", 24 * u() + halfW, 662 * u(), halfW, 56 * u(), "🎤 CHANTER", Color.rgb(255, 105, 160), Color.WHITE, "Karaoké · filtre K-pop")
         if (energy == 0) {
             textFit(c, "Fatiguée ? Dors pour passer au jour suivant 🌙", w / 2, h - 14 * u(), w - 24 * u(), 14 * u(), Color.rgb(90, 40, 120))
         }
@@ -1432,6 +1494,7 @@ class GameView(ctx: Context) : View(ctx) {
             "👗 Achète des tenues, collectionne les photocards de tes copines du groupe.",
             "🌙 Quand tu es fatiguée, dors : un nouveau jour commence, avec parfois une surprise !",
             "🎮 Dans Mini-jeux, 8 petits jeux gratuits : cœurs, mémoire, danse Simon, quiz, bubble tea…",
+            "🎤 Dans Chanter, chante les paroles faciles sur l'instrumental : le filtre K-pop recale ta voix, ajoute des harmonies et de la réverbération. Ta voix reste dans le téléphone, rien n'est envoyé ni sauvegardé. Casque conseillé !",
             "💗 Ici, pas de méchants : que de la musique, de l'amitié et des paillettes."
         )
         for (line in lines) {
@@ -1498,6 +1561,285 @@ class GameView(ctx: Context) : View(ctx) {
         val afterText = drawLines(c, lines, w / 2, top + 80 * u(), size, Color.rgb(90, 45, 120))
         btn(c, "event0", 44 * u(), afterText + 12 * u(), w - 88 * u(), btnH, ev.second, Color.rgb(255, 105, 160))
         btn(c, "event1", 44 * u(), afterText + 12 * u() + btnH + 14 * u(), w - 88 * u(), btnH, ev.third, Color.rgb(126, 170, 255))
+    }
+
+
+    // ----- Studio karaoké : chanter, filtre K-pop, se réentendre -----
+    private fun karaokeDurationMs(song: Song): Long = (32.0 * 60.0 / song.bpm * 1000).toLong() // refrain : 8 mesures
+
+    private fun openKaraoke() {
+        music.stop(); jukeboxSong = -1
+        karaState = 0; karaRaw = null; karaProcessed = null; karaStars = 0; karaRewarded = false
+        if (fans < Songs.list[karaSong].unlockFans) karaSong = 0
+        screen = Screen.KARAOKE
+    }
+
+    private fun cancelKaraoke() {
+        karaToken++
+        karaStopFlag = true
+        voicePlayer.stop()
+        if (karaState == 2 || karaState == 5) music.stop()
+        if (karaState != 4) karaState = 0
+    }
+
+    private fun closeKaraoke() {
+        cancelKaraoke()
+        karaRaw = null; karaProcessed = null; karaState = 0 // la voix n'est jamais conservée
+        screen = Screen.HUB
+        startMenuMusic()
+    }
+
+    fun onMicPermission(granted: Boolean) {
+        if (screen != Screen.KARAOKE) return
+        if (granted) beginCountIn()
+        else popup = "Pour chanter, le jeu a besoin du micro 🎤 Ta voix reste dans le téléphone : rien n'est envoyé, rien n'est sauvegardé. Tu peux autoriser le micro dans les réglages Android de l'application."
+    }
+
+    private fun askRecord() {
+        if (!soundOn) { soundOn = true; Sfx.soundEnabled = true; save() }
+        val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (granted) beginCountIn()
+        else (context as? Activity)?.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 77)
+    }
+
+    private fun beginCountIn() {
+        music.stop(); voicePlayer.stop()
+        karaRaw = null; karaProcessed = null; karaStars = 0; karaRewarded = false
+        val song = Songs.list[karaSong]
+        val beatMs = (60.0 / song.bpm * 1000).toLong()
+        karaState = 1
+        karaCountEnd = SystemClock.elapsedRealtime() + beatMs * 4
+        val token = ++karaToken
+        for (i in 0 until 4) {
+            handler.postDelayed({
+                if (token == karaToken && karaState == 1) Sfx.blip(if (i == 3) 1568.0 else 1046.0, 110, 0.45f)
+            }, beatMs * i)
+        }
+        handler.postDelayed({
+            if (token == karaToken && karaState == 1) beginRecording()
+        }, beatMs * 4)
+    }
+
+    private fun beginRecording() {
+        val song = Songs.list[karaSong]
+        val sr = 44100
+        karaDurationMs = karaokeDurationMs(song)
+        karaStopFlag = false
+        karaLevel = 0f
+        val token = karaToken
+        val trimSamples = sr / 4 // le temps que l'instrumental démarre, pour rester synchro
+        val wanted = trimSamples + (karaDurationMs * sr / 1000).toInt()
+        karaState = 2
+        karaStartAt = SystemClock.elapsedRealtime() + 250
+        // Instrumental du refrain, sans la voix synthétique : c'est elle la chanteuse !
+        music.volume = 0.72f
+        music.start(song, karaStartAt, false, 16.0 * 60.0 / song.bpm, backingMode = true)
+        Thread {
+            var recorder: AudioRecord? = null
+            val collected = ArrayList<Float>(wanted)
+            try {
+                val minBuf = AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                recorder = AudioRecord.Builder()
+                    .setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
+                    .setAudioFormat(
+                        AudioFormat.Builder().setSampleRate(sr)
+                            .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()
+                    )
+                    .setBufferSizeInBytes(max(minBuf, sr))
+                    .build()
+                if (recorder.state != AudioRecord.STATE_INITIALIZED) throw IllegalStateException("micro")
+                // Nettoyage du téléphone : écho de l'instrumental, bruit, niveau auto
+                try {
+                    if (AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(recorder.audioSessionId)?.setEnabled(true)
+                    if (NoiseSuppressor.isAvailable()) NoiseSuppressor.create(recorder.audioSessionId)?.setEnabled(true)
+                    if (AutomaticGainControl.isAvailable()) AutomaticGainControl.create(recorder.audioSessionId)?.setEnabled(true)
+                } catch (e: Exception) { }
+                recorder.startRecording()
+                val buf = ShortArray(2048)
+                while (!karaStopFlag && collected.size < wanted) {
+                    val read = recorder.read(buf, 0, buf.size)
+                    if (read <= 0) break
+                    var sumSq = 0.0
+                    for (i in 0 until read) {
+                        val v = buf[i] / 32768f
+                        collected.add(v)
+                        sumSq += v * v
+                    }
+                    karaLevel = kotlin.math.sqrt(sumSq / read).toFloat()
+                }
+            } catch (e: Exception) {
+                handler.post {
+                    if (token == karaToken) {
+                        karaState = 0; music.stop()
+                        popup = "Le micro n'a pas démarré 🎤 Vérifie l'autorisation du micro, puis réessaie."
+                    }
+                }
+                return@Thread
+            } finally {
+                try { recorder?.stop() } catch (e: Exception) { }
+                try { recorder?.release() } catch (e: Exception) { }
+            }
+            val startIdx = min(trimSamples, collected.size)
+            val raw = FloatArray(collected.size - startIdx) { collected[startIdx + it] }
+            handler.post { if (token == karaToken) finishRecording(raw) }
+        }.start()
+    }
+
+    private fun finishRecording(raw: FloatArray) {
+        music.stop()
+        karaLevel = 0f
+        if (raw.size < 44100) { // moins d'une seconde : trop court
+            karaState = 0
+            popup = "Trop court ! Chante au moins quelques secondes, jusqu'au bout du refrain si tu peux 🎤"
+            return
+        }
+        karaRaw = raw
+        processTake(reward = true)
+    }
+
+    private fun processTake(reward: Boolean) {
+        val raw = karaRaw ?: return
+        val song = Songs.list[karaSong]
+        val mode = karaMode
+        val token = karaToken
+        karaState = 3
+        Thread {
+            val rootPc = ((song.chords[0] % 12) + 12) % 12
+            val stats = VoiceFx.singingStats(raw, 44100, rootPc)
+            val processed = VoiceFx.process(raw, 44100, rootPc, mode)
+            handler.post {
+                if (token != karaToken) return@post
+                karaProcessed = processed
+                karaState = 4
+                val presence = stats.first
+                val accuracy = stats.second
+                karaStars = when {
+                    presence < 0.12f -> 0
+                    presence < 0.35f -> 1
+                    accuracy > 0.72f && presence > 0.6f -> 3
+                    accuracy > 0.45f -> 2
+                    else -> 1
+                }
+                if (reward && !karaRewarded && karaStars > 0) {
+                    karaRewarded = true
+                    coins += 10 + karaStars * 10
+                    fans += karaStars * 5
+                    vocal += 2
+                    mood = min(100, mood + 8)
+                    xp += 15
+                    save()
+                    burst(width / 2f, height * 0.35f, Color.rgb(255, 105, 160))
+                }
+                Sfx.sparkle()
+            }
+        }.start()
+    }
+
+    private fun playTake() {
+        val processed = karaProcessed ?: return
+        if (!soundOn) { soundOn = true; Sfx.soundEnabled = true; save() }
+        val song = Songs.list[karaSong]
+        karaDurationMs = (processed.size * 1000L / 44100).coerceAtLeast(1000)
+        karaStartAt = SystemClock.elapsedRealtime() + 300
+        karaState = 5
+        val token = karaToken
+        music.volume = 0.62f
+        music.start(song, karaStartAt, false, 16.0 * 60.0 / song.bpm, backingMode = true)
+        voicePlayer.play(processed, 44100, karaStartAt) {
+            handler.post {
+                if (token == karaToken && karaState == 5) {
+                    karaState = 4
+                    music.stop()
+                }
+            }
+        }
+    }
+
+    private fun drawKaraoke(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        background(c, Color.rgb(43, 16, 74), Color.rgb(122, 42, 110))
+        header(c, "Studio karaoké 🎤")
+        val song = Songs.list[karaSong]
+        val now = SystemClock.elapsedRealtime()
+        drawIdol(c, w * 0.16f, 128 * u(), u() * 0.72f, hairColor, hairStyle, outfitIdx, skin, (now / 420 % 4).toInt(), (sin(now / 300.0) * 5 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
+        // Choix de la chanson (débloquées comme dans le jukebox)
+        btn(c, "kara_prev", w * 0.30f, 88 * u(), 44 * u(), 44 * u(), "‹", Color.rgb(255, 126, 182))
+        textFit(c, song.title, w * 0.62f, 108 * u(), w * 0.42f, 19 * u(), Color.WHITE)
+        textFit(c, "${song.bpm} BPM · refrain ${karaokeDurationMs(song) / 1000} s", w * 0.62f, 132 * u(), w * 0.42f, 13 * u(), Color.rgb(255, 220, 240), false)
+        btn(c, "kara_next", w - 58 * u(), 88 * u(), 44 * u(), 44 * u(), "›", Color.rgb(255, 126, 182))
+
+        // Paroles faciles, la ligne en cours s'allume
+        val progress = when (karaState) {
+            2, 5 -> ((now - karaStartAt).toFloat() / max(1L, karaDurationMs)).coerceIn(0f, 1f)
+            4 -> 1f
+            else -> 0f
+        }
+        val currentLine = if (karaState == 2 || karaState == 5) min(3, (progress * 4).toInt()) else -1
+        rr(c, 16 * u(), 176 * u(), w - 32 * u(), 176 * u(), 24 * u(), Color.argb(225, 255, 255, 255))
+        textFit(c, "🎵 Chante ces paroles faciles (ou invente les tiennes !)", w / 2, 206 * u(), w - 56 * u(), 14 * u(), Color.rgb(150, 40, 110))
+        karaLyrics[karaSong].forEachIndexed { i, line ->
+            val y = 244 * u() + i * 30 * u()
+            if (i == currentLine) rr(c, 28 * u(), y - 21 * u(), w - 56 * u(), 28 * u(), 14 * u(), Color.rgb(255, 214, 232))
+            textFit(c, line, w / 2, y, w - 64 * u(), if (i == currentLine) 17 * u() else 15 * u(),
+                if (i == currentLine) Color.rgb(190, 30, 110) else Color.rgb(110, 70, 140), i == currentLine)
+        }
+
+        // État + niveau / progression
+        val status = when (karaState) {
+            1 -> {
+                val beatMs = (60.0 / song.bpm * 1000).toLong()
+                val left = ((karaCountEnd - now + beatMs - 1) / beatMs).coerceIn(1, 4)
+                "Prépare-toi… $left"
+            }
+            2 -> "🔴 À toi de chanter ! ${max(0L, (karaStartAt + karaDurationMs - now) / 1000)} s"
+            3 -> "✨ Le studio prépare ta voix K-pop…"
+            4 -> if (karaStars > 0) "Ta chanson est prête ! " + "★".repeat(karaStars) + "☆".repeat(3 - karaStars) else "On t'entend à peine : réessaie plus près du micro 🎤"
+            5 -> "▶ Ta voix K-pop sur l'instrumental ♪"
+            else -> "Casque conseillé 🎧 Chante ce que tu veux, le filtre s'occupe du reste"
+        }
+        textFit(c, status, w / 2, 386 * u(), w - 36 * u(), 16 * u(), Color.WHITE)
+        rr(c, 24 * u(), 400 * u(), w - 48 * u(), 14 * u(), 7 * u(), Color.argb(90, 255, 255, 255))
+        val barFrac = when (karaState) {
+            2 -> max(progress, min(1f, karaLevel * 3.2f))
+            5 -> progress
+            4 -> 1f
+            else -> 0f
+        }
+        rr(c, 24 * u(), 400 * u(), (w - 48 * u()) * barFrac, 14 * u(), 7 * u(), Color.rgb(255, 105, 160))
+
+        // Filtre
+        text(c, "Filtre voix", 20 * u(), 448 * u(), 15 * u(), Color.rgb(255, 220, 240), true)
+        val modes = listOf("Naturel", "K-pop doux", "K-pop star ★")
+        val mw = (w - 48 * u()) / 3
+        modes.forEachIndexed { i, label ->
+            btn(c, "kara_mode$i", 16 * u() + i * (mw + 8 * u()), 458 * u(), mw, 50 * u(), label,
+                if (karaMode == i) Color.rgb(255, 105, 160) else Color.argb(150, 255, 255, 255),
+                if (karaMode == i) Color.WHITE else Color.rgb(110, 40, 120))
+        }
+        textFit(c, when (karaMode) {
+            0 -> "Ta voix presque telle quelle, juste propre et avec de l'espace"
+            2 -> "Recalage fort sur la tonalité, harmonies de groupe, grand refrain"
+            else -> "Recalage doux sur la tonalité, harmonies et réverbération"
+        }, w / 2, 534 * u(), w - 36 * u(), 13 * u(), Color.rgb(255, 220, 240), false)
+
+        // Action principale selon l'état
+        when (karaState) {
+            1 -> btn(c, "kara_cancel", w * 0.24f, 556 * u(), w * 0.52f, 60 * u(), "✕ Annuler", Color.argb(170, 255, 255, 255), Color.rgb(110, 40, 120))
+            2 -> btn(c, "kara_stop", w * 0.24f, 556 * u(), w * 0.52f, 60 * u(), "■ J'ai fini", Color.rgb(230, 60, 90))
+            3 -> btn(c, "kara_wait", w * 0.24f, 556 * u(), w * 0.52f, 60 * u(), "✨ Un instant…", Color.rgb(150, 130, 190))
+            4 -> {
+                btn(c, "kara_play", 16 * u(), 556 * u(), (w - 40 * u()) / 2, 60 * u(), "▶ M'ÉCOUTER", Color.rgb(255, 105, 160), Color.WHITE, "ma voix K-pop ♪")
+                btn(c, "kara_record", 24 * u() + (w - 40 * u()) / 2, 556 * u(), (w - 40 * u()) / 2, 60 * u(), "↺ RECHANTER", Color.rgb(122, 82, 200))
+            }
+            5 -> btn(c, "kara_stopplay", w * 0.24f, 556 * u(), w * 0.52f, 60 * u(), "■ Arrêter", Color.rgb(230, 60, 90))
+            else -> btn(c, "kara_record", w * 0.16f, 556 * u(), w * 0.68f, 64 * u(), "🎤 ENREGISTRER MA VOIX", Color.rgb(255, 105, 160), Color.WHITE, "décompte, puis chante le refrain")
+        }
+        textFit(c, "🔒 Ta voix reste dans le téléphone : rien n'est envoyé ni sauvegardé.", w / 2, 652 * u(), w - 32 * u(), 13 * u(), Color.argb(220, 255, 255, 255), false)
+        textFit(c, "Le filtre embellit, mais chanter juste et en rythme reste le secret des stars 🌟", w / 2, 676 * u(), w - 32 * u(), 13 * u(), Color.argb(190, 255, 255, 255), false)
+        if (h > 720 * u()) {
+            textFit(c, "Astuce : sans casque, éloigne un peu le téléphone pour éviter l'écho.", w / 2, 700 * u(), w - 32 * u(), 13 * u(), Color.argb(170, 255, 255, 255), false)
+        }
     }
 
 
@@ -1801,6 +2143,7 @@ class GameView(ctx: Context) : View(ctx) {
                 Sfx.sparkle(); save()
                 }
             }
+            id == "back" && screen == Screen.KARAOKE -> closeKaraoke()
             id == "back" -> {
                 screen = when (screen) {
                     Screen.CREATE -> createReturn
@@ -1827,6 +2170,30 @@ class GameView(ctx: Context) : View(ctx) {
                 Sfx.sparkle(); save()
             }
             id == "minigames" -> screen = Screen.MINIGAMES
+            id == "karaoke" -> openKaraoke()
+            id == "kara_prev" || id == "kara_next" -> {
+                if (karaState == 0 || karaState == 4) {
+                    val unlocked = Songs.list.indices.filter { fans >= Songs.list[it].unlockFans }
+                    val pos = unlocked.indexOf(karaSong).coerceAtLeast(0)
+                    val next = cycle(pos, if (id == "kara_next") 1 else -1, unlocked.size)
+                    karaSong = unlocked[next]
+                    karaRaw = null; karaProcessed = null; karaState = 0; karaStars = 0
+                    if (unlocked.size == 1) popup = "Les autres chansons se débloquent en gagnant des fans sur scène ❤"
+                }
+            }
+            id.startsWith("kara_mode") -> {
+                val m = id.removePrefix("kara_mode").toIntOrNull() ?: 1
+                if (m != karaMode && karaState != 2 && karaState != 3 && karaState != 5) {
+                    karaMode = m
+                    if (karaRaw != null) processTake(reward = false)
+                }
+            }
+            id == "kara_record" -> if (karaState == 0 || karaState == 4) askRecord()
+            id == "kara_stop" -> karaStopFlag = true
+            id == "kara_cancel" -> { karaToken++; karaState = 0 }
+            id == "kara_play" -> if (karaState == 4) playTake()
+            id == "kara_stopplay" -> { voicePlayer.stop(); music.stop(); karaState = 4 }
+            id == "kara_wait" -> { }
             id.startsWith("mini") && id.removePrefix("mini").toIntOrNull() != null -> startMini(id.removePrefix("mini").toInt())
             id == "miniagain" -> startMini(miniIdx)
             id == "minilist" -> screen = Screen.MINIGAMES
