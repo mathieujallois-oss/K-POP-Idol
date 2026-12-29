@@ -18,10 +18,10 @@ import kotlin.math.tanh
 
 // ---------- Studio karaoké : filtre K-pop 100 % local ----------
 // La voix ne quitte jamais le téléphone : aucun envoi, aucun fichier sauvegardé.
-// Traitement après l'enregistrement : voix volontairement transformée, pas
-// seulement embellie. Autotune dur sur la tonalité, montée de hauteur façon
-// idol, harmonies de groupe tierce/quinte/octave, doubles chorus désaccordés,
-// présence brillante, écho au tempo et grande réverbération de refrain.
+// Traitement après l'enregistrement, refait en v2.0 pour sonner juste et
+// beau : hauteur naturelle conservée, recalage doux sur la gamme, gate
+// anti-bruit, harmonies diatoniques tierce/quinte, octave douce, double
+// chorus léger, présence dosée et réverbération de refrain contenue.
 
 data class VoiceJudge(
     val score: Int,
@@ -38,20 +38,25 @@ data class VoiceJudge(
 
 object VoiceFx {
 
-    // mode : 0 = Naturel, 1 = K-pop FORT (+3 demi-tons), 2 = K-pop MAX (+5)
+    // mode : 0 = Naturel propre, 1 = K-pop Doux, 2 = K-pop Star (défaut).
+    // Objectif v2.0 : sonner JUSTE et beau. La voix garde sa vraie hauteur
+    // (fini la montée de 3/5 demi-tons qui rendait l'effet « écureuil »),
+    // elle est recalée en douceur sur la gamme de la chanson, nettoyée
+    // (gate anti-bruit de pièce), puis entourée d'harmonies DIATONIQUES
+    // (tierce et quinte prises dans la gamme, donc jamais fausses),
+    // d'un double chorus léger et d'une réverbération dosée.
     fun process(raw: FloatArray, sr: Int, rootPc: Int, mode: Int): FloatArray {
         if (raw.isEmpty()) return raw
         val n = raw.size
         val x = FloatArray(n)
 
-        // 1) Retrait du continu + passe-haut doux (souffle, bruits de manipulation)
+        // 1) Passe-haut doux (souffle, bruits de manipulation, ronflement)
         var lp = 0f
         val a = 0.012f
         for (i in 0 until n) {
             lp += a * (raw[i] - lp)
             x[i] = raw[i] - lp
         }
-        // Petit fondu d'entrée / sortie pour éviter les clics
         val fade = min(sr / 20, n / 4)
         for (i in 0 until fade) {
             val g = i.toFloat() / fade
@@ -59,58 +64,193 @@ object VoiceFx {
             x[n - 1 - i] *= g
         }
 
-        // 2) Normalisation douce sur le niveau moyen des passages chantés
+        // 2) Gate doux : le silence et le bruit de la pièce entre les phrases
+        //    sont baissés au lieu d'être amplifiés avec la voix.
+        applySoftGate(x, sr)
+
+        // 3) Niveau régulier, sans écraser la dynamique
         var sumSq = 0.0
         var peak = 0f
-        for (v in x) { sumSq += v * v; if (abs(v) > peak) peak = abs(v) }
-        val rms = sqrt(sumSq / n).toFloat()
+        var voicedCount = 0
+        for (v in x) {
+            sumSq += v * v
+            if (abs(v) > peak) peak = abs(v)
+            if (abs(v) > 0.02f) voicedCount++
+        }
+        val rms = sqrt(sumSq / max(1, voicedCount)).toFloat()
         if (rms > 0.0005f) {
-            val gain = min(0.38f / rms, 3.4f / max(peak, 0.001f)).coerceIn(0.4f, 7f)
+            val gain = min(0.24f / rms, 0.92f / max(peak, 0.001f)).coerceIn(0.4f, 6f)
             for (i in 0 until n) x[i] *= gain
         }
 
-        // 3) Transformation franche : autotune dur + voix montée façon idol.
-        // Même si la prise était déjà juste, +3/+5 demi-tons s'entendent tout de suite.
-        val strength = when (mode) { 0 -> 0.0; 1 -> 1.0; else -> 1.0 }
-        val transpose = when (mode) { 0 -> 0.0; 1 -> 3.0; else -> 5.0 }
-        val tuned = if (strength > 0.0) autotune(x, sr, rootPc, strength, transpose) else x.copyOf()
-        val lead = if (mode == 0) tuned else idolize(tuned, sr, mode)
+        // 4) Hauteur lissée (médiane) puis recalage juste, en glissant
+        //    d'une note à l'autre comme une vraie voix, sans warble robot.
+        val pitches = smoothedPitches(x, sr)
+        val strength = when (mode) { 0 -> 0.0; 1 -> 0.82; else -> 1.0 }
+        val lead = if (strength > 0.0 && pitches.isNotEmpty())
+            autotune(x, pitches, rootPc, strength) else x.copyOf()
+        polish(lead, mode)
 
-        // 4) Groupe K-pop complet : tierce, quinte, octave, sous-octave et
-        // deux doubles chorus désaccordés/retardés. Aucun chant sec ne reste devant.
+        // 5) Harmonies du groupe, dans la gamme : tierce diatonique,
+        //    quinte diatonique, octave douce, un double chorus léger.
         val out = FloatArray(n)
-        for (i in 0 until n) out[i] = lead[i] * if (mode == 0) 1.0f else 0.92f
-        if (mode > 0) {
-            val third = pitchShift(lead, 2.0.pow(3.0 / 12.0))
-            val fifth = pitchShift(lead, 2.0.pow(7.0 / 12.0))
+        for (i in 0 until n) out[i] = lead[i] * if (mode == 0) 1.0f else 0.94f
+        if (mode > 0 && pitches.isNotEmpty()) {
+            val third = diatonicShift(lead, pitches, rootPc, 2)
+            val fifth = diatonicShift(lead, pitches, rootPc, 4)
             val octave = pitchShift(lead, 2.0)
-            val sub = pitchShift(lead, 0.5)
-            val chorusUp = pitchShift(lead, 2.0.pow(0.38 / 12.0))
-            val chorusDown = pitchShift(lead, 2.0.pow(-0.38 / 12.0))
-            val thirdGain = if (mode == 1) 0.25f else 0.36f
-            val fifthGain = if (mode == 1) 0.36f else 0.48f
-            val octaveGain = if (mode == 1) 0.25f else 0.36f
-            val subGain = if (mode == 1) 0.10f else 0.15f
-            val chorusGain = if (mode == 1) 0.30f else 0.42f
-            val delayUp = sr * 11 / 1000
-            val delayDown = sr * 23 / 1000
+            val thirdGain = if (mode == 1) 0.16f else 0.24f
+            val fifthGain = if (mode == 1) 0.20f else 0.28f
+            val octaveGain = if (mode == 1) 0.08f else 0.13f
+            val delay = sr * 13 / 1000
+            val chorusGain = if (mode == 1) 0.14f else 0.20f
             for (i in 0 until n) {
                 var v = out[i] + third[i] * thirdGain + fifth[i] * fifthGain +
-                    octave[i] * octaveGain + sub[i] * subGain
-                if (i >= delayUp) v += chorusUp[i - delayUp] * chorusGain
-                if (i >= delayDown) v += chorusDown[i - delayDown] * chorusGain
+                    octave[i] * octaveGain
+                if (i >= delay) v += lead[i - delay] * chorusGain
                 out[i] = v
             }
         }
 
-        // 5) Écho et réverbération de grand refrain, nettement audibles.
-        val wet = when (mode) { 0 -> 0.12f; 1 -> 0.36f; else -> 0.48f }
+        // 6) Espace dosé : la voix reste devant, la salle derrière.
+        val wet = when (mode) { 0 -> 0.10f; 1 -> 0.20f; else -> 0.30f }
         addReverb(out, sr, wet)
 
-        // 6) Compression pop forte : la voix transformée passe devant l'instrumental.
-        val drive = when (mode) { 0 -> 1.25f; 1 -> 1.85f; else -> 2.25f }
-        for (i in 0 until n) out[i] = (tanh(out[i] * drive) * 0.96f)
+        // 7) Limiteur doux + niveau final propre, sans saturation.
+        var outPeak = 0f
+        for (i in 0 until n) {
+            out[i] = tanh(out[i] * 1.15f) / tanh(1.15f)
+            if (abs(out[i]) > outPeak) outPeak = abs(out[i])
+        }
+        if (outPeak > 0.001f) {
+            val g = 0.92f / outPeak
+            if (g < 1.6f) for (i in 0 until n) out[i] *= g
+        }
         return out
+    }
+
+    // Gate doux par trames : plancher de bruit estimé, gain lissé.
+    private fun applySoftGate(x: FloatArray, sr: Int) {
+        val frame = 1024
+        val hop = 512
+        val frames = max(1, (x.size - frame) / hop + 1)
+        val rmsArr = FloatArray(frames)
+        for (f in 0 until frames) {
+            var s = 0.0
+            val start = f * hop
+            for (i in 0 until frame) {
+                val idx = start + i
+                if (idx < x.size) { val v = x[idx]; s += v * v }
+            }
+            rmsArr[f] = sqrt(s / frame).toFloat()
+        }
+        val sorted = rmsArr.copyOf().also { it.sort() }
+        val floor = sorted[frames / 4]
+        val threshold = max(0.006f, floor * 2.2f)
+        var gain = 1f
+        for (i in x.indices) {
+            val f = min(frames - 1, i / hop)
+            val target = if (rmsArr[f] > threshold) 1f else 0.10f
+            gain += (if (target > gain) 0.002f else 0.0002f) * (target - gain)
+            gain = gain.coerceIn(0.05f, 1f)
+            x[i] *= gain
+        }
+    }
+
+    // Présence douce et retrait des duretés, sans exciter les sifflantes.
+    private fun polish(x: FloatArray, mode: Int) {
+        if (mode == 0) return
+        var low = 0f
+        var harsh = 0f
+        val presence = if (mode == 1) 0.16f else 0.24f
+        for (i in x.indices) {
+            low += 0.10f * (x[i] - low)
+            harsh += 0.55f * (x[i] - harsh)
+            val air = x[i] - low
+            val softened = x[i] - (x[i] - harsh) * 0.18f
+            x[i] = softened + air * presence
+        }
+    }
+
+    // Hauteur par trame, médiane sur 5 trames et petits trous comblés :
+    // fini les sauts de détection qui faisaient trembler l'autotune.
+    private fun smoothedPitches(x: FloatArray, sr: Int): DoubleArray {
+        val raw = detectPitches(x, sr)
+        if (raw.isEmpty()) return raw
+        val med = DoubleArray(raw.size)
+        for (i in raw.indices) {
+            val vals = ArrayList<Double>(5)
+            for (k in -2..2) {
+                val j = i + k
+                if (j in raw.indices && raw[j] > 0.0) vals.add(raw[j])
+            }
+            med[i] = if (vals.isEmpty() || raw[i] <= 0.0) 0.0 else {
+                vals.sort()
+                vals[vals.size / 2]
+            }
+        }
+        // Comble les silences très courts (consonnes) par interpolation
+        var i = 0
+        while (i < med.size) {
+            if (med[i] <= 0.0) {
+                var j = i
+                while (j < med.size && med[j] <= 0.0) j++
+                val before = if (i > 0) med[i - 1] else 0.0
+                val after = if (j < med.size) med[j] else 0.0
+                if (before > 0.0 && after > 0.0 && j - i <= 4) {
+                    for (k in i until j) {
+                        med[k] = before + (after - before) * (k - i + 1) / (j - i + 1)
+                    }
+                }
+                i = j
+            } else i++
+        }
+        return med
+    }
+
+    // Note de la gamme située `steps` degrés au-dessus de la note donnée.
+    private fun scaleNoteAbove(midi: Double, rootPc: Int, steps: Int): Double {
+        val scale = intArrayOf(0, 2, 3, 5, 7, 8, 10)
+        val snapped = nearestScaleMidi(midi, rootPc).toInt()
+        val pc = ((snapped - rootPc) % 12 + 12) % 12
+        var degree = scale.indexOf(pc)
+        if (degree < 0) degree = 0
+        val octave = (snapped - rootPc - pc) / 12
+        val total = degree + steps
+        val newOctave = octave + total / 7
+        val newPc = scale[((total % 7) + 7) % 7]
+        return (rootPc + newOctave * 12 + newPc).toDouble()
+    }
+
+    // Harmonie qui suit la mélodie dans la gamme (jamais fausse).
+    private fun diatonicShift(
+        x: FloatArray, pitches: DoubleArray, rootPc: Int, steps: Int
+    ): FloatArray {
+        val hopSamples = 128 * 4
+        val ratios = DoubleArray(pitches.size) { 1.0 }
+        var last = 1.0
+        for (i in pitches.indices) {
+            if (pitches[i] > 0.0) {
+                val target = scaleNoteAbove(pitches[i], rootPc, steps)
+                last = 2.0.pow((target - pitches[i]) / 12.0)
+            }
+            ratios[i] = last
+        }
+        val smooth = glide(ratios)
+        return pitchShiftVariable(x) { pos ->
+            smooth[(pos / hopSamples).coerceIn(0, smooth.size - 1)]
+        }
+    }
+
+    // Lissage aller-retour du ratio : transitions chantées, pas de warble.
+    private fun glide(ratios: DoubleArray): DoubleArray {
+        if (ratios.isEmpty()) return ratios
+        val log = DoubleArray(ratios.size) { ln(max(0.25, ratios[it])) }
+        var cur = log[0]
+        for (i in log.indices) { cur += 0.30 * (log[i] - cur); log[i] = cur }
+        cur = log[log.size - 1]
+        for (i in log.indices.reversed()) { cur += 0.30 * (log[i] - cur); log[i] = cur }
+        return DoubleArray(ratios.size) { kotlin.math.exp(log[it]) }
     }
 
     // Part des passages chantés et justesse moyenne, pour les étoiles du studio.
@@ -129,21 +269,6 @@ object VoiceFx {
         val presence = voiced.toFloat() / pitches.size
         val accuracy = (1.0 - (errorSum / voiced) / 1.5).coerceIn(0.0, 1.0).toFloat()
         return presence to accuracy
-    }
-
-    // Présence brillante et saturation pop : timbre plus jeune, plus « idol ».
-    private fun idolize(x: FloatArray, sr: Int, mode: Int): FloatArray {
-        val out = FloatArray(x.size)
-        var low = 0f
-        val alpha = 0.30f // sépare approximativement les aigus vers 2,5 kHz
-        val exciterGain = if (mode == 1) 0.55f else 0.78f
-        for (i in x.indices) {
-            low += alpha * (x[i] - low)
-            val high = x[i] - low
-            val sparkle = tanh(high * 3.2f) * exciterGain
-            out[i] = tanh((x[i] * 0.86f + sparkle) * 1.35f)
-        }
-        return out
     }
 
     // Verdict de Muse après l'écoute complète de la version filtrée.
@@ -318,36 +443,27 @@ object VoiceFx {
         return result
     }
 
-    private fun autotune(x: FloatArray, sr: Int, rootPc: Int, strength: Double, transposeSemitones: Double): FloatArray {
-        val pitches = detectPitches(x, sr)
-        if (pitches.isEmpty()) return x.copyOf()
-        // Ratio de correction par trame, lissé pour rester musical
+    // Recalage juste : chaque note chantée est ramenée sur la note de la
+    // gamme la plus proche, correction limitée à 2,5 demi-tons et glissée
+    // en douceur. La hauteur naturelle de la voix est conservée.
+    private fun autotune(
+        x: FloatArray, pitches: DoubleArray, rootPc: Int, strength: Double
+    ): FloatArray {
         val hopSamples = 128 * 4
         val ratios = DoubleArray(pitches.size) { 1.0 }
-        var lastRatio = 1.0
+        var last = 1.0
         for (i in pitches.indices) {
             val midi = pitches[i]
-            val target = if (midi > 0.0) {
+            if (midi > 0.0) {
                 val snapped = nearestScaleMidi(midi, rootPc)
-                val corrected = midi + (snapped + transposeSemitones - midi) * strength
-                2.0.pow((corrected - midi) / 12.0)
-            } else lastRatio
-            lastRatio = target
-            ratios[i] = target
-        }
-        // Autotune dur : presque aucun lissage, les notes se calent nettement.
-        val smooth = DoubleArray(ratios.size)
-        for (i in ratios.indices) {
-            var s = 0.0; var c = 0
-            for (k in -1..1) {
-                val j = i + k
-                if (j in ratios.indices) { s += ratios[j]; c++ }
+                val correction = ((snapped - midi) * strength).coerceIn(-2.5, 2.5)
+                last = 2.0.pow(correction / 12.0)
             }
-            smooth[i] = s / c
+            ratios[i] = last
         }
-        return pitchShiftVariable(x) { samplePos ->
-            val idx = (samplePos / hopSamples).coerceIn(0, smooth.size - 1)
-            smooth[idx]
+        val smooth = glide(ratios)
+        return pitchShiftVariable(x) { pos ->
+            smooth[(pos / hopSamples).coerceIn(0, smooth.size - 1)]
         }
     }
 
@@ -359,8 +475,8 @@ object VoiceFx {
         val n = x.size
         val out = FloatArray(n)
         val norm = FloatArray(n)
-        val grain = 2048
-        val hop = 512
+        val grain = 1024
+        val hop = 256
         val window = FloatArray(grain) { i ->
             (0.5 - 0.5 * cos(2 * PI * i / (grain - 1))).toFloat()
         }
@@ -376,10 +492,13 @@ object VoiceFx {
                 val srcPos = srcStart + i * ratio
                 val s0 = floor(srcPos).toInt()
                 val frac = (srcPos - s0).toFloat()
-                val v0 = if (s0 in 0 until n) x[s0] else 0f
-                val v1 = if (s0 + 1 in 0 until n) x[s0 + 1] else 0f
+                fun at(k: Int): Float = if (k in 0 until n) x[k] else 0f
+                val vm = at(s0 - 1); val v0 = at(s0); val v1 = at(s0 + 1); val v2 = at(s0 + 2)
+                val f = frac
+                val interp = v0 + 0.5f * f * (v1 - vm + f * (2f * vm - 5f * v0 + 4f * v1 - v2 +
+                    f * (3f * (v0 - v1) + v2 - vm)))
                 val w = window[i]
-                out[outIdx] += (v0 + (v1 - v0) * frac) * w
+                out[outIdx] += interp * w
                 norm[outIdx] += w
             }
             pos += hop
@@ -404,7 +523,7 @@ object VoiceFx {
                 val delayed = buf[idx]
                 lpState += 0.28f * (delayed - lpState)
                 buf[idx] = dry[i] * 0.5f + lpState * gains[c]
-                x[i] += delayed * wet * 0.42f
+                x[i] += delayed * wet * 0.30f
                 idx++
                 if (idx >= delay) idx = 0
             }
@@ -412,7 +531,7 @@ object VoiceFx {
         // Écho rythmique discret, comme sur un refrain pop
         val echoDelay = sr * 340 / 1000
         for (i in echoDelay until x.size) {
-            x[i] += dry[i - echoDelay] * wet * 0.52f
+            x[i] += dry[i - echoDelay] * wet * 0.30f
         }
     }
 }

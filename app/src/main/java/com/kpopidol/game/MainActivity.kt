@@ -552,7 +552,7 @@ class GameView(ctx: Context) : View(ctx) {
         )
     )
     private var karaSong = 0
-    private var karaMode = 2 // 0 naturel, 1 K-pop FORT, 2 K-pop MAX (défaut : filtre impossible à manquer)
+    private var karaMode = 2 // 0 naturel, 1 K-pop Doux, 2 K-pop Star (défaut : juste et beau)
     private var karaState = 0 // 0 prêt, 1 décompte, 2 enregistrement, 3 traitement, 4 prêt, 5 lecture, 6 verdict de Muse
     private var karaToken = 0
     private var karaCountEnd = 0L
@@ -1016,7 +1016,7 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "🌍 v1.9 TOURNÉE MONDIALE · capitales vues puis cachées · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "🎤 v2.0 VOIX JUSTE · nouveau filtre K-pop beau et juste · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
@@ -1516,7 +1516,7 @@ class GameView(ctx: Context) : View(ctx) {
             "🎮 Dans Mini-jeux, 10 petits jeux gratuits : cœurs, mémoire, danse Simon, quiz, bubble tea…",
             "🌍 Tournée mondiale : regarde les capitales sur la carte, elles disparaissent, puis touche le bon point pour le concert. Points, pièces et fans à chaque capitale retrouvée !",
             "🎓 École des stars : choisis ×, +, −, ÷, le mélange maths ou la culture générale. 10 questions, une astuce ou une explication après chaque réponse, des points, des pièces et des fans à gagner. Une idol intelligente brille encore plus !",
-            "🎤 Dans Chanter, chante les paroles faciles sur l'instrumental : le filtre K-pop MAX monte vraiment ta voix, la recale fort et ajoute tout le groupe en harmonies. Écoute la chanson jusqu'au bout : Muse juge alors ton niveau. Ta voix reste dans le téléphone. Casque conseillé !",
+            "🎤 Dans Chanter, chante les paroles faciles sur l'instrumental : le filtre K-pop Star garde ta vraie voix, la recale juste sur la chanson et ajoute les harmonies du groupe. Écoute la chanson jusqu'au bout : Muse juge alors ton niveau. Ta voix reste dans le téléphone. Casque conseillé !",
             "💗 Ici, pas de méchants : que de la musique, de l'amitié et des paillettes."
         )
         for (line in lines) {
@@ -1821,7 +1821,7 @@ class GameView(ctx: Context) : View(ctx) {
             4 -> "Écoute jusqu'au bout : Muse juge ton niveau à la fin 👑"
             5 -> "▶ Ta voix transformée sur l'instrumental ♪ Muse juge à la fin…"
             6 -> "👑 Verdict de Muse : ${karaJudge?.score ?: 0}/100 · note ${karaJudge?.grade ?: "-"}"
-            else -> "Casque conseillé 🎧 Filtre MAX par défaut : ta voix va vraiment changer"
+            else -> "Casque conseillé 🎧 Filtre Star par défaut : ta voix, juste et embellie"
         }
         textFit(c, status, w / 2, 386 * u(), w - 36 * u(), 16 * u(), Color.WHITE)
         rr(c, 24 * u(), 400 * u(), w - 48 * u(), 14 * u(), 7 * u(), Color.argb(90, 255, 255, 255))
@@ -1835,7 +1835,7 @@ class GameView(ctx: Context) : View(ctx) {
 
         // Filtre
         text(c, "Filtre voix", 20 * u(), 448 * u(), 15 * u(), Color.rgb(255, 220, 240), true)
-        val modes = listOf("Naturel", "K-pop FORT", "K-pop MAX ★")
+        val modes = listOf("Naturel", "K-pop Doux", "K-pop Star ★")
         val mw = (w - 48 * u()) / 3
         modes.forEachIndexed { i, label ->
             btn(c, "kara_mode$i", 16 * u() + i * (mw + 8 * u()), 458 * u(), mw, 50 * u(), label,
@@ -1844,8 +1844,8 @@ class GameView(ctx: Context) : View(ctx) {
         }
         textFit(c, when (karaMode) {
             0 -> "Ta voix presque telle quelle, juste propre et avec de l'espace"
-            2 -> "MAX : voix montée de 5 demi-tons, autotune dur, tout le groupe chante avec toi"
-            else -> "FORT : voix montée de 3 demi-tons, autotune dur et harmonies de groupe"
+            2 -> "Star : ta voix recalée juste, harmonies du groupe et beau refrain"
+            else -> "Doux : recalage léger, harmonies discrètes, voix très naturelle"
         }, w / 2, 534 * u(), w - 36 * u(), 13 * u(), Color.rgb(255, 220, 240), false)
 
         // Action principale selon l'état
