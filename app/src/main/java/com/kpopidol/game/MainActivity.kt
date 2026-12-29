@@ -15,6 +15,7 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
@@ -141,20 +142,61 @@ val OUTFITS = listOf(
 
 val HAIR_COLORS = intArrayOf(
     Color.rgb(60,40,45), Color.rgb(140,85,50), Color.rgb(255,183,213), Color.rgb(179,136,255),
-    Color.rgb(126,200,255), Color.rgb(255,120,90), Color.rgb(94,234,190), Color.rgb(255,217,61)
+    Color.rgb(126,200,255), Color.rgb(255,120,90), Color.rgb(94,234,190), Color.rgb(255,217,61),
+    Color.rgb(255,150,205), Color.rgb(110,150,255), Color.rgb(255,180,150), Color.rgb(215,205,235)
 )
-val HAIR_NAMES = listOf("Noir", "Chocolat", "Rose bonbon", "Lavande", "Bleu ciel", "Corail", "Menthe", "Blond soleil")
-val HAIR_STYLES = listOf("Longs", "Couettes", "Carré", "Chignon")
-val SKINS = intArrayOf(Color.rgb(255,224,196), Color.rgb(255,205,170), Color.rgb(232,170,130), Color.rgb(190,130,90), Color.rgb(140,95,65))
+val HAIR_NAMES = listOf("Noir", "Chocolat", "Rose bonbon", "Lavande", "Bleu ciel", "Corail", "Menthe", "Blond soleil",
+    "Rose-violet", "Bleu-violet", "Pêche-rose", "Argent lavande")
+val HAIR_STYLES = listOf("Longs", "Couettes", "Carré", "Chignon", "Queue haute", "Tresses", "Ondulations", "Court doux")
+val SKINS = intArrayOf(Color.rgb(255,224,196), Color.rgb(255,205,170), Color.rgb(232,170,130), Color.rgb(190,130,90), Color.rgb(140,95,65),
+    Color.rgb(255,235,220), Color.rgb(245,190,155), Color.rgb(105,70,50))
 val STAGE_NAMES = listOf("Lumi", "Nova", "Miel", "Suki", "Hana", "Rin", "Vivi", "Aya", "Momo", "Lila")
 val GROUP_NAMES = listOf("STARLIGHT", "BONBON★POP", "LUNA GIRLS", "NEON PAPILLON", "CŒUR POP")
 val CONCEPTS = listOf("Cute & pétillante", "Girl crush douce", "Rêveuse étoilée", "Rétro joyeuse")
-val EYE_STYLES = listOf("Brillants", "Sourire ^^", "Étoiles", "Clin d'œil")
-val EYE_COLORS = intArrayOf(Color.rgb(45,30,55), Color.rgb(120,72,40), Color.rgb(60,130,220), Color.rgb(150,90,220), Color.rgb(40,170,120), Color.rgb(235,90,150))
-val EYE_COLOR_NAMES = listOf("Noir", "Marron", "Bleu", "Violet", "Vert", "Rose")
-val BLUSH_STYLES = listOf("Rose", "Pêche", "Paillettes", "Aucun")
-val MOUTH_STYLES = listOf("Petit o", "Sourire", "Grand sourire", "Cœur")
-val FACE_MARKS = listOf("Aucune", "Rousseur", "Grain de beauté", "Étoile joue")
+val EYE_STYLES = listOf("Brillants", "Sourire ^^", "Étoiles", "Clin d'œil", "Doux", "Chat", "Grands ronds")
+val EYE_COLORS = intArrayOf(Color.rgb(45,30,55), Color.rgb(120,72,40), Color.rgb(60,130,220), Color.rgb(150,90,220), Color.rgb(40,170,120), Color.rgb(235,90,150),
+    Color.rgb(130,140,160), Color.rgb(190,130,50), Color.rgb(50,190,190), Color.rgb(190,160,255))
+val EYE_COLOR_NAMES = listOf("Noir", "Marron", "Bleu", "Violet", "Vert", "Rose", "Gris", "Ambre", "Turquoise", "Lavande")
+val BLUSH_STYLES = listOf("Rose", "Pêche", "Paillettes", "Aucun", "Corail", "Soleil", "Cœurs")
+val MOUTH_STYLES = listOf("Lèvres douces", "Sourire", "Grand sourire", "Cœur", "Brillant", "Chat", "Émerveillée")
+val FACE_MARKS = listOf("Aucune", "Rousseur", "Grain de beauté", "Étoile joue", "Étoiles joues", "Perles", "Soleil joue")
+// Création détaillée esprit studio inZOI (v3.0) : beaucoup d'options, adaptées à 13 ans.
+val FACE_SHAPES = listOf("Ovale", "Cœur", "Rond doux", "Fin", "Carré doux")
+val SKIN_FINISH = listOf("Naturel", "Éclat", "Rosé", "Paillettes")
+val BROW_STYLES = listOf("Doux", "Épais", "Confiant", "Fin", "Rond")
+val LASH_STYLES = listOf("Aucun", "Naturels", "Doux", "Scène", "Aile")
+val LINER_STYLES = listOf("Fin", "Aile douce", "Aile scène", "Rose", "Violet")
+val SHADOW_NAMES = listOf("Aucun", "Rose", "Pêche", "Lavande", "Ciel", "Menthe", "Doré", "Argent")
+val SHADOW_COLORS = intArrayOf(Color.WHITE, Color.rgb(255,150,200), Color.rgb(255,190,150), Color.rgb(190,160,255),
+    Color.rgb(150,210,255), Color.rgb(150,240,205), Color.rgb(255,215,110), Color.rgb(210,215,235))
+val LIP_NAMES = listOf("Rose bonbon", "Naturel", "Corail", "Framboise", "Pêche", "Lavande", "Rouge doux", "Brillant clair")
+val LIP_COLORS = intArrayOf(Color.rgb(240,110,160), Color.rgb(225,150,140), Color.rgb(255,130,110), Color.rgb(215,70,120),
+    Color.rgb(255,170,140), Color.rgb(190,140,220), Color.rgb(220,70,85), Color.rgb(255,185,205))
+val NOSE_STYLES = listOf("Petit", "Fin", "Rond", "Droit")
+val HAIR_LENGTHS = listOf("Court", "Mi-long", "Long", "Très long")
+val HAIR_TEXTURES = listOf("Lisse", "Ondulé", "Bouclé", "Mèches")
+val FRINGES = listOf("Droite douce", "Rideau", "Côté", "Sans frange", "Pointes")
+val HAIR_ACCESSORIES = listOf("Aucun", "Nœud", "Couronne", "Étoiles", "Perles", "Serre-tête", "Fleurs", "Cœur")
+val HAIR_SHINES = listOf("Mat", "Doux", "Brillant", "Miroir")
+val EXPRESSIONS = listOf("Joyeuse", "Sourire fermé", "Confiante", "Surprise", "Concentrée", "Clin d'œil")
+val POSE_STYLES = listOf("Danse auto", "Danse", "Cœur", "Salut", "Micro", "Confiance")
+val AURA_STYLES = listOf("Aucune", "Rose", "Dorée", "Ciel", "Lavande")
+val TOP_STYLES = listOf("Étoile", "Cardigan", "Veste", "Blouse", "Hoodie", "Paillettes")
+val BOTTOM_STYLES = listOf("Jupe plissée", "Tulle", "Short", "Pantalon", "Jupe longue", "Patineuse")
+val SHOE_STYLES = listOf("Sneakers", "Bottines", "Ballerines", "Plateformes", "Scène", "Bottes")
+val JEWELRY_STYLES = listOf("Aucun", "Boucles", "Collier", "Bracelet", "Boucles+collier", "Tout")
+val MIC_NAMES = listOf("Violet", "Rose", "Ciel", "Doré", "Menthe", "Noir")
+val MIC_COLORS = intArrayOf(Color.rgb(120,95,200), Color.rgb(255,120,175), Color.rgb(110,190,255),
+    Color.rgb(255,205,70), Color.rgb(90,220,180), Color.rgb(55,45,75))
+val BAG_STYLES = listOf("Aucun", "Rose", "Ciel", "Soleil", "Lavande")
+val STUDIO_BGS = listOf("Rose studio", "Scène néon", "Studio blanc", "Jardin pastel", "Nuit étoilée", "Ville néon", "Arc-en-ciel")
+val STUDIO_LIGHTS = listOf("Douce", "Dorée", "Ciel", "Rose scène", "Aucune")
+val STUDIO_CAMERAS = listOf("Plein pied", "Plan américain", "Portrait")
+val STUDIO_FRAMES = listOf("Aucun", "Photocard", "Étoiles", "Cœurs", "Néon")
+val STUDIO_MOODS = listOf("Calme", "Fête", "Rêve", "Concert")
+val STUDIO_PARTICLES = listOf("Quelques", "Beaucoup", "Cœurs", "Étoiles", "Aucune")
+val LOOK_PRESETS = listOf("Bonbon star", "Néon douce", "Cristal rêveuse", "Soleil rétro", "Lavande douce",
+    "Menthe pop", "Nuit dorée", "Arc-en-ciel", "Personnel")
 val PHOTO_FILTERS = listOf("Bonbon", "Néon", "Cristal", "Star")
 val PHOTO_ACCESSORIES = listOf("Couronne", "Nœud", "Étoiles", "Micro")
 val PHOTO_BGS = listOf("Scène rose", "Néon violet", "Ciel bonbon", "Nuit dorée")
@@ -490,6 +532,18 @@ class GameView(ctx: Context) : View(ctx) {
     private var hairColor = 2; private var hairStyle = 0; private var skin = 0; private var outfitIdx = 0
     private var eyeStyle = 0; private var eyeColor = 0; private var blushStyle = 0
     private var mouthStyle = 0; private var faceMark = 0
+    // Look détaillé v3.0
+    private var faceShape = 0; private var skinFinish = 0; private var browStyle = 0
+    private var lashStyle = 2; private var linerStyle = 1; private var shadowStyle = 1
+    private var lipColor = 0; private var noseStyle = 0
+    private var hairLength = 1; private var hairTexture = 0; private var fringeStyle = 0
+    private var hairAccessory = 1; private var hairShine = 2
+    private var expression = 0; private var poseStyle = 0; private var auraStyle = 0
+    private var topStyle = 0; private var bottomStyle = 0; private var shoeStyle = 0
+    private var jewelryStyle = 1; private var micStyle = 0; private var bagStyle = 0
+    private var studioBg = 0; private var studioLight = 0; private var studioCamera = 0
+    private var studioFrame = 0; private var studioMood = 0; private var studioParticles = 0
+    private var presetIdx = 8
     private var createTab = 0
     private var createReturn = Screen.TITLE
     private var insetTop = 0f; private var insetBottom = 0f
@@ -670,6 +724,35 @@ class GameView(ctx: Context) : View(ctx) {
             blushStyle = prefs.getInt("blush", 0).coerceIn(0, BLUSH_STYLES.size - 1)
             mouthStyle = prefs.getInt("mouth", 0).coerceIn(0, MOUTH_STYLES.size - 1)
             faceMark = prefs.getInt("faceMark", 0).coerceIn(0, FACE_MARKS.size - 1)
+            faceShape = prefs.getInt("faceShape", 0).coerceIn(0, FACE_SHAPES.size - 1)
+            skinFinish = prefs.getInt("skinFinish", 0).coerceIn(0, SKIN_FINISH.size - 1)
+            browStyle = prefs.getInt("browStyle", 0).coerceIn(0, BROW_STYLES.size - 1)
+            lashStyle = prefs.getInt("lashStyle", 2).coerceIn(0, LASH_STYLES.size - 1)
+            linerStyle = prefs.getInt("linerStyle", 1).coerceIn(0, LINER_STYLES.size - 1)
+            shadowStyle = prefs.getInt("shadowStyle", 1).coerceIn(0, SHADOW_NAMES.size - 1)
+            lipColor = prefs.getInt("lipColor", 0).coerceIn(0, LIP_NAMES.size - 1)
+            noseStyle = prefs.getInt("noseStyle", 0).coerceIn(0, NOSE_STYLES.size - 1)
+            hairLength = prefs.getInt("hairLength", 1).coerceIn(0, HAIR_LENGTHS.size - 1)
+            hairTexture = prefs.getInt("hairTexture", 0).coerceIn(0, HAIR_TEXTURES.size - 1)
+            fringeStyle = prefs.getInt("fringeStyle", 0).coerceIn(0, FRINGES.size - 1)
+            hairAccessory = prefs.getInt("hairAccessory", 1).coerceIn(0, HAIR_ACCESSORIES.size - 1)
+            hairShine = prefs.getInt("hairShine", 2).coerceIn(0, HAIR_SHINES.size - 1)
+            expression = prefs.getInt("expression", 0).coerceIn(0, EXPRESSIONS.size - 1)
+            poseStyle = prefs.getInt("poseStyle", 0).coerceIn(0, POSE_STYLES.size - 1)
+            auraStyle = prefs.getInt("auraStyle", 0).coerceIn(0, AURA_STYLES.size - 1)
+            topStyle = prefs.getInt("topStyle", 0).coerceIn(0, TOP_STYLES.size - 1)
+            bottomStyle = prefs.getInt("bottomStyle", 0).coerceIn(0, BOTTOM_STYLES.size - 1)
+            shoeStyle = prefs.getInt("shoeStyle", 0).coerceIn(0, SHOE_STYLES.size - 1)
+            jewelryStyle = prefs.getInt("jewelryStyle", 1).coerceIn(0, JEWELRY_STYLES.size - 1)
+            micStyle = prefs.getInt("micStyle", 0).coerceIn(0, MIC_NAMES.size - 1)
+            bagStyle = prefs.getInt("bagStyle", 0).coerceIn(0, BAG_STYLES.size - 1)
+            studioBg = prefs.getInt("studioBg", 0).coerceIn(0, STUDIO_BGS.size - 1)
+            studioLight = prefs.getInt("studioLight", 0).coerceIn(0, STUDIO_LIGHTS.size - 1)
+            studioCamera = prefs.getInt("studioCamera", 0).coerceIn(0, STUDIO_CAMERAS.size - 1)
+            studioFrame = prefs.getInt("studioFrame", 0).coerceIn(0, STUDIO_FRAMES.size - 1)
+            studioMood = prefs.getInt("studioMood", 0).coerceIn(0, STUDIO_MOODS.size - 1)
+            studioParticles = prefs.getInt("studioParticles", 0).coerceIn(0, STUDIO_PARTICLES.size - 1)
+            presetIdx = prefs.getInt("presetIdx", 8).coerceIn(0, LOOK_PRESETS.size - 1)
             day = prefs.getInt("day", 1); energy = prefs.getInt("energy", 5).coerceIn(0, 5)
             coins = prefs.getInt("coins", 200); fans = prefs.getInt("fans", 0)
             xp = prefs.getInt("xp", 0); mood = prefs.getInt("mood", 80).coerceIn(0, 100)
@@ -698,6 +781,17 @@ class GameView(ctx: Context) : View(ctx) {
                 .putInt("conceptIdx", conceptIdx).putInt("hairColor", hairColor).putInt("hairStyle", hairStyle)
                 .putInt("eyeStyle", eyeStyle).putInt("eyeColor", eyeColor).putInt("blush", blushStyle)
                 .putInt("mouth", mouthStyle).putInt("faceMark", faceMark)
+                .putInt("faceShape", faceShape).putInt("skinFinish", skinFinish).putInt("browStyle", browStyle)
+                .putInt("lashStyle", lashStyle).putInt("linerStyle", linerStyle).putInt("shadowStyle", shadowStyle)
+                .putInt("lipColor", lipColor).putInt("noseStyle", noseStyle)
+                .putInt("hairLength", hairLength).putInt("hairTexture", hairTexture).putInt("fringeStyle", fringeStyle)
+                .putInt("hairAccessory", hairAccessory).putInt("hairShine", hairShine)
+                .putInt("expression", expression).putInt("poseStyle", poseStyle).putInt("auraStyle", auraStyle)
+                .putInt("topStyle", topStyle).putInt("bottomStyle", bottomStyle).putInt("shoeStyle", shoeStyle)
+                .putInt("jewelryStyle", jewelryStyle).putInt("micStyle", micStyle).putInt("bagStyle", bagStyle)
+                .putInt("studioBg", studioBg).putInt("studioLight", studioLight).putInt("studioCamera", studioCamera)
+                .putInt("studioFrame", studioFrame).putInt("studioMood", studioMood).putInt("studioParticles", studioParticles)
+                .putInt("presetIdx", presetIdx)
                 .putInt("skin", skin).putInt("outfit", outfitIdx).putInt("day", day).putInt("energy", energy)
                 .putInt("coins", coins).putInt("fans", fans).putInt("xp", xp).putInt("mood", mood)
                 .putInt("vocal", vocal).putInt("dance", dance).putInt("charisma", charisma).putInt("style", style)
@@ -830,140 +924,824 @@ class GameView(ctx: Context) : View(ctx) {
         c.drawCircle(width * 0.5f, height * 0.95f, width * 0.42f, paint)
     }
 
-    // ----- Idol chibi dessinée en vectoriel -----
-    private fun drawIdol(c: Canvas, cx: Float, cy: Float, s: Float, hair: Int, hStyle: Int, outfit: Int, skinIdx: Int, pose: Int, bounce: Float, eStyle: Int = 0, eColor: Int = 0, blush: Int = 0, mouth: Int = 0, mark: Int = 0) {
-        val o = OUTFITS[outfit]
-        val hairC = HAIR_COLORS[hair]
-        val skinC = SKINS[skinIdx]
+    // ----- Idol détaillée semi-réaliste, dessinée en vectoriel -----
+    // Proportions plus naturelles, dégradés, ombres, reflets, cheveux en mèches,
+    // maquillage, vêtements et accessoires. Aucun modèle 3D : tout est dessiné
+    // dans le jeu, donc léger et fluide sur le téléphone.
+    private fun shade(color: Int, factor: Float): Int {
+        fun ch(v: Int) = (v * factor).toInt().coerceIn(0, 255)
+        return Color.argb(Color.alpha(color), ch(Color.red(color)), ch(Color.green(color)), ch(Color.blue(color)))
+    }
+    private fun blend(a: Int, b: Int, t: Float): Int {
+        fun ch(x: Int, y: Int) = (x + (y - x) * t).toInt().coerceIn(0, 255)
+        return Color.argb(255, ch(Color.red(a), Color.red(b)), ch(Color.green(a), Color.green(b)), ch(Color.blue(a), Color.blue(b)))
+    }
+    private fun grad(c: Canvas, path: Path, x0: Float, y0: Float, x1: Float, y1: Float, colors: IntArray) {
+        paint.style = Paint.Style.FILL
+        paint.shader = LinearGradient(x0, y0, x1, y1, colors, null, Shader.TileMode.CLAMP)
+        c.drawPath(path, paint)
+        paint.shader = null
+    }
+    private fun gradRect(c: Canvas, r: RectF, rad: Float, colors: IntArray, horizontal: Boolean = false) {
+        paint.style = Paint.Style.FILL
+        paint.shader = if (horizontal) LinearGradient(r.left, r.top, r.right, r.top, colors, null, Shader.TileMode.CLAMP)
+            else LinearGradient(r.left, r.top, r.left, r.bottom, colors, null, Shader.TileMode.CLAMP)
+        c.drawRoundRect(r, rad, rad, paint)
+        paint.shader = null
+    }
+    private fun gradCircle(c: Canvas, cx: Float, cy: Float, rad: Float, colors: IntArray) {
+        paint.style = Paint.Style.FILL
+        paint.shader = RadialGradient(cx - rad * 0.35f, cy - rad * 0.4f, rad * 1.25f, colors, null, Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, rad, paint)
+        paint.shader = null
+    }
+
+    private fun drawIdol(c: Canvas, cx: Float, cy: Float, s: Float, hair: Int, hStyle: Int, outfit: Int, skinIdx: Int, pose: Int, bounce: Float, eStyle: Int = 0, eColor: Int = 0, blush: Int = 0, mouth: Int = 0, mark: Int = 0, look: Int = -1) {
+        val o = OUTFITS[outfit.coerceIn(0, OUTFITS.size - 1)]
+        val hairC = HAIR_COLORS[hair.coerceIn(0, HAIR_COLORS.size - 1)]
+        val hairC2 = when (hair) {
+            8 -> Color.rgb(179, 136, 255); 9 -> Color.rgb(255, 126, 182)
+            10 -> Color.rgb(255, 105, 135); 11 -> Color.rgb(216, 196, 255)
+            else -> blend(hairC, Color.WHITE, 0.28f)
+        }
+        val skinC = SKINS[skinIdx.coerceIn(0, SKINS.size - 1)]
+        val skinLight = blend(skinC, Color.WHITE, 0.34f)
+        val skinShadow = shade(skinC, 0.82f)
         val y = cy + bounce
-        paint.style = Paint.Style.FILL
-        // ombre
-        paint.color = Color.argb(60, 40, 10, 70)
-        c.drawOval(RectF(cx - 34 * s, cy + 92 * s, cx + 34 * s, cy + 104 * s), paint)
-        // cheveux arrière
-        paint.color = hairC
-        when (hStyle) {
-            0 -> c.drawRoundRect(RectF(cx - 30 * s, y - 52 * s, cx + 30 * s, y + 42 * s), 28 * s, 28 * s, paint)
-            1 -> {
-                c.drawRoundRect(RectF(cx - 44 * s, y - 48 * s, cx - 22 * s, y + 34 * s), 14 * s, 14 * s, paint)
-                c.drawRoundRect(RectF(cx + 22 * s, y - 48 * s, cx + 44 * s, y + 34 * s), 14 * s, 14 * s, paint)
-                c.drawCircle(cx, y - 34 * s, 29 * s, paint)
+        // Options détaillées : celles de la joueuse, ou une variante stable
+        // pour les copines et les photocards (look >= 0).
+        val fShape = if (look < 0) faceShape else look % FACE_SHAPES.size
+        val finish = if (look < 0) skinFinish else look % SKIN_FINISH.size
+        val brows = if (look < 0) browStyle else (look + 1) % BROW_STYLES.size
+        val lashes = if (look < 0) lashStyle else (look + 2) % LASH_STYLES.size
+        val liner = if (look < 0) linerStyle else look % LINER_STYLES.size
+        val shadow = if (look < 0) shadowStyle else look % SHADOW_NAMES.size
+        val lip = if (look < 0) lipColor else look % LIP_NAMES.size
+        val nose = if (look < 0) noseStyle else look % NOSE_STYLES.size
+        val hLength = if (look < 0) hairLength else (look + 1) % HAIR_LENGTHS.size
+        val hTexture = if (look < 0) hairTexture else look % HAIR_TEXTURES.size
+        val fringe = if (look < 0) fringeStyle else (look + 2) % FRINGES.size
+        val accessory = if (look < 0) hairAccessory else look % HAIR_ACCESSORIES.size
+        val shine = if (look < 0) hairShine else (look + 1) % HAIR_SHINES.size
+        val expr = if (look < 0) expression else look % EXPRESSIONS.size
+        val aura = if (look < 0) auraStyle else 0
+        val topSt = if (look < 0) topStyle else look % TOP_STYLES.size
+        val bottomSt = if (look < 0) bottomStyle else (look + 1) % BOTTOM_STYLES.size
+        val shoeSt = if (look < 0) shoeStyle else look % SHOE_STYLES.size
+        val jewel = if (look < 0) jewelryStyle else look % JEWELRY_STYLES.size
+        val micSt = if (look < 0) micStyle else look % MIC_NAMES.size
+        val bagSt = if (look < 0) bagStyle else 0
+        val light = if (look < 0) studioLight else 0
+
+        paint.style = Paint.Style.FILL; paint.shader = null
+        // Aura de scène
+        if (aura > 0) {
+            val auraColors = intArrayOf(Color.rgb(255, 183, 213), Color.rgb(255, 217, 61), Color.rgb(126, 200, 255), Color.rgb(216, 196, 255))
+            val ac = auraColors[(aura - 1).coerceIn(0, 3)]
+            paint.color = Color.argb(42, Color.red(ac), Color.green(ac), Color.blue(ac))
+            c.drawOval(RectF(cx - 58 * s, y - 82 * s, cx + 58 * s, y + 104 * s), paint)
+            paint.color = Color.argb(34, Color.red(ac), Color.green(ac), Color.blue(ac))
+            c.drawOval(RectF(cx - 46 * s, y - 74 * s, cx + 46 * s, y + 100 * s), paint)
+            for (i in 0 until 8) {
+                val ang = i * PI / 4 + SystemClock.elapsedRealtime() / 1400.0
+                star(c, cx + (cos(ang) * 50 * s).toFloat(), y + 8 * s + (sin(ang) * 82 * s).toFloat(), 3.6f * s,
+                    Color.argb(190, Color.red(ac), Color.green(ac), Color.blue(ac)))
             }
-            2 -> c.drawRoundRect(RectF(cx - 30 * s, y - 52 * s, cx + 30 * s, y + 8 * s), 26 * s, 26 * s, paint)
-            else -> { c.drawCircle(cx, y - 62 * s, 15 * s, paint); c.drawCircle(cx, y - 34 * s, 29 * s, paint) }
         }
-        // jambes + chaussures
-        paint.color = skinC
-        val step = if (pose >= 0) (if (pose % 2 == 0) 6f else -6f) else 0f
-        c.drawRoundRect(RectF(cx - 15 * s, y + 52 * s, cx - 4 * s, y + 88 * s), 6 * s, 6 * s, paint)
-        c.drawRoundRect(RectF(cx + 4 * s, y + 52 * s, cx + 15 * s, y + 88 * s), 6 * s, 6 * s, paint)
-        paint.color = o.accent
-        c.drawRoundRect(RectF(cx - 18 * s + step * s, y + 86 * s, cx - 1 * s + step * s, y + 96 * s), 6 * s, 6 * s, paint)
-        c.drawRoundRect(RectF(cx + 1 * s - step * s, y + 86 * s, cx + 18 * s - step * s, y + 96 * s), 6 * s, 6 * s, paint)
-        // jupe
-        val skirt = Path()
-        skirt.moveTo(cx - 17 * s, y + 22 * s); skirt.lineTo(cx + 17 * s, y + 22 * s)
-        skirt.lineTo(cx + 30 * s, y + 58 * s); skirt.lineTo(cx - 30 * s, y + 58 * s); skirt.close()
-        paint.color = o.skirt; c.drawPath(skirt, paint)
-        paint.color = o.accent
-        c.drawRoundRect(RectF(cx - 30 * s, y + 52 * s, cx + 30 * s, y + 58 * s), 3 * s, 3 * s, paint)
-        // haut
-        paint.color = o.top
-        c.drawRoundRect(RectF(cx - 19 * s, y - 8 * s, cx + 19 * s, y + 26 * s), 10 * s, 10 * s, paint)
-        star(c, cx, y + 8 * s, 7 * s, o.accent)
-        // bras selon pose (danse)
-        paint.strokeCap = Paint.Cap.ROUND
-        paint.style = Paint.Style.STROKE; paint.strokeWidth = 9 * s; paint.color = skinC
-        val armL = when (pose) { 0 -> -50f; 1 -> 30f; 2 -> -10f; 3 -> 55f; else -> 18f }
-        val armR = when (pose) { 0 -> 55f; 1 -> -35f; 2 -> 50f; 3 -> -55f; else -> -18f }
-        c.drawLine(cx - 17 * s, y + 2 * s, cx - 17 * s - 24 * s * cos(armL * PI / 180).toFloat(), y + 2 * s - 24 * s * sin(armL * PI / 180).toFloat(), paint)
-        c.drawLine(cx + 17 * s, y + 2 * s, cx + 17 * s + 24 * s * cos(armR * PI / 180).toFloat(), y + 2 * s - 24 * s * sin(armR * PI / 180).toFloat(), paint)
+        // Ombre au sol
+        paint.color = Color.argb(66, 40, 10, 70)
+        c.drawOval(RectF(cx - 36 * s, y + 94 * s, cx + 36 * s, y + 106 * s), paint)
+        paint.color = Color.argb(38, 40, 10, 70)
+        c.drawOval(RectF(cx - 48 * s, y + 97 * s, cx + 48 * s, y + 108 * s), paint)
+
+        // ---------- Cheveux arrière ----------
+        val hairBottom = when (hStyle) {
+            2 -> y + (4 + hLength * 7) * s
+            7 -> y - 14 * s
+            3 -> y + (10 + hLength * 5) * s
+            else -> y + floatArrayOf(24f, 42f, 60f, 76f)[hLength.coerceIn(0, 3)] * s
+        }
+        fun hairPath(left: Float, right: Float, top: Float, bottom: Float): Path {
+            val p = Path()
+            p.moveTo(cx + left * s, bottom)
+            p.cubicTo(cx + (left - 3) * s, y - 20 * s, cx + (left + 2) * s, top + 8 * s, cx, top)
+            p.cubicTo(cx + (right - 2) * s, top + 8 * s, cx + (right + 3) * s, y - 20 * s, cx + right * s, bottom)
+            // pointes en mèches
+            val steps = 6
+            for (i in steps downTo 0) {
+                val fx = right + (left - right) * i / steps
+                p.lineTo(cx + fx * s, bottom + (if (i % 2 == 0) 5f else -2f) * s)
+            }
+            p.close()
+            return p
+        }
+        fun drawHairMass(p: Path, top: Float, bottom: Float) {
+            grad(c, p, cx - 34 * s, top, cx + 34 * s, bottom,
+                intArrayOf(shade(hairC, 0.72f), hairC, hairC2, shade(hairC, 0.8f)))
+        }
+        when (hStyle) {
+            1 -> { // couettes
+                drawHairMass(hairPath(-46f, -19f, y - 58 * s, hairBottom), y - 58 * s, hairBottom)
+                drawHairMass(hairPath(19f, 46f, y - 58 * s, hairBottom), y - 58 * s, hairBottom)
+                gradCircle(c, cx, y - 40 * s, 27 * s, intArrayOf(blend(hairC, Color.WHITE, 0.3f), hairC, shade(hairC, 0.75f)))
+                paint.color = o.accent
+                c.drawCircle(cx - 25 * s, y - 52 * s, 5 * s, paint); c.drawCircle(cx + 25 * s, y - 52 * s, 5 * s, paint)
+            }
+            3 -> { // chignon
+                drawHairMass(hairPath(-28f, 28f, y - 60 * s, hairBottom), y - 60 * s, hairBottom)
+                gradCircle(c, cx, y - 68 * s, 15 * s, intArrayOf(blend(hairC, Color.WHITE, 0.35f), hairC, shade(hairC, 0.72f)))
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 2f * s; paint.color = Color.argb(120, 255, 255, 255)
+                c.drawArc(RectF(cx - 11 * s, y - 78 * s, cx + 11 * s, y - 58 * s), 200f, 120f, false, paint)
+                paint.style = Paint.Style.FILL
+            }
+            4 -> { // queue haute
+                val tail = Path()
+                tail.moveTo(cx + 8 * s, y - 66 * s)
+                tail.cubicTo(cx + 42 * s, y - 58 * s, cx + 44 * s, y - 6 * s, cx + 34 * s, hairBottom)
+                tail.cubicTo(cx + 28 * s, hairBottom + 8 * s, cx + 20 * s, hairBottom - 4 * s, cx + 22 * s, y - 18 * s)
+                tail.cubicTo(cx + 23 * s, y - 44 * s, cx + 16 * s, y - 58 * s, cx + 8 * s, y - 66 * s)
+                tail.close()
+                drawHairMass(tail, y - 66 * s, hairBottom)
+                drawHairMass(hairPath(-28f, 28f, y - 62 * s, y + 6 * s), y - 62 * s, y + 6 * s)
+                paint.color = o.accent; c.drawCircle(cx + 10 * s, y - 64 * s, 5.5f * s, paint)
+            }
+            5 -> { // tresses
+                drawHairMass(hairPath(-29f, 29f, y - 62 * s, y + 8 * s), y - 62 * s, y + 8 * s)
+                for (side in intArrayOf(-1, 1)) {
+                    var by = y - 34 * s
+                    var i = 0
+                    while (by < hairBottom) {
+                        val bx = cx + side * (27 + if (i % 2 == 0) 2 else -2) * s
+                        gradCircle(c, bx, by, 8.5f * s, intArrayOf(blend(hairC, Color.WHITE, 0.3f), hairC, shade(hairC, 0.74f)))
+                        by += 11 * s; i++
+                    }
+                    paint.color = o.accent
+                    c.drawCircle(cx + side * 27 * s, hairBottom + 4 * s, 4.5f * s, paint)
+                }
+            }
+            6 -> { // ondulations : bord en vagues
+                drawHairMass(hairPath(-32f, 32f, y - 62 * s, hairBottom), y - 62 * s, hairBottom)
+                for (side in intArrayOf(-1, 1)) {
+                    var wy = y - 42 * s
+                    while (wy < hairBottom - 4 * s) {
+                        gradCircle(c, cx + side * 30 * s, wy, 9 * s, intArrayOf(blend(hairC, Color.WHITE, 0.28f), hairC, shade(hairC, 0.76f)))
+                        wy += 15 * s
+                    }
+                }
+            }
+            7 -> drawHairMass(hairPath(-29f, 29f, y - 64 * s, hairBottom), y - 64 * s, hairBottom)
+            else -> drawHairMass(hairPath(-31f, 31f, y - 63 * s, hairBottom), y - 63 * s, hairBottom)
+        }
+        // Mèches et brillance
+        paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND
+        val strandAlpha = intArrayOf(70, 120, 180, 230)[shine.coerceIn(0, 3)]
+        for (i in -3..3) {
+            if (i == 0) continue
+            paint.strokeWidth = (if (i % 2 == 0) 2.4f else 1.5f) * s
+            paint.color = if (i % 2 == 0) Color.argb(strandAlpha, 255, 255, 255)
+                else Color.argb(110, Color.red(shade(hairC, 0.55f)), Color.green(shade(hairC, 0.55f)), Color.blue(shade(hairC, 0.55f)))
+            val sx = cx + i * 8 * s
+            val p = Path(); p.moveTo(sx, y - 58 * s)
+            when (hTexture) {
+                1 -> p.cubicTo(sx + 7 * s, y - 34 * s, sx - 7 * s, y - 8 * s, sx + 3 * s, min(hairBottom, y + 34 * s))
+                2 -> { p.cubicTo(sx + 9 * s, y - 44 * s, sx - 9 * s, y - 30 * s, sx, y - 18 * s)
+                       p.cubicTo(sx + 9 * s, y - 6 * s, sx - 9 * s, y + 8 * s, sx, min(hairBottom, y + 26 * s)) }
+                else -> p.cubicTo(sx + i * 1.5f * s, y - 30 * s, sx + i * 2.5f * s, y, sx + i * 3 * s, min(hairBottom, y + 36 * s))
+            }
+            c.drawPath(p, paint)
+        }
         paint.style = Paint.Style.FILL
-        // micro dans la main droite
-        val mx = cx + 17 * s + 26 * s * cos(armR * PI / 180).toFloat()
-        val my = y + 2 * s - 26 * s * sin(armR * PI / 180).toFloat()
-        paint.color = Color.rgb(60, 50, 90)
-        c.drawCircle(mx, my - 5 * s, 6 * s, paint)
-        paint.strokeWidth = 4 * s; paint.style = Paint.Style.STROKE; paint.color = Color.rgb(150, 140, 190)
-        c.drawLine(mx, my, mx - 3 * s, my + 10 * s, paint)
-        paint.style = Paint.Style.FILL
-        // tête
-        paint.color = skinC
-        c.drawCircle(cx, y - 32 * s, 27 * s, paint)
-        // frange
-        paint.color = hairC
-        val fringe = Path()
-        fringe.moveTo(cx - 27 * s, y - 36 * s)
-        fringe.cubicTo(cx - 26 * s, y - 62 * s, cx + 26 * s, y - 62 * s, cx + 27 * s, y - 36 * s)
-        fringe.cubicTo(cx + 14 * s, y - 46 * s, cx + 6 * s, y - 40 * s, cx, y - 45 * s)
-        fringe.cubicTo(cx - 8 * s, y - 40 * s, cx - 16 * s, y - 47 * s, cx - 27 * s, y - 36 * s)
-        fringe.close(); c.drawPath(fringe, paint)
-        // nœud / étoile cheveux
-        heart(c, cx + 20 * s, y - 52 * s, 7 * s, Color.rgb(255, 105, 160))
-        // sourcils doux
-        paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.2f * s; paint.strokeCap = Paint.Cap.ROUND
-        paint.color = Color.argb(170, 90, 60, 80)
-        c.drawArc(RectF(cx - 16 * s, y - 42 * s, cx - 6 * s, y - 34 * s), 200f, 110f, false, paint)
-        c.drawArc(RectF(cx + 6 * s, y - 42 * s, cx + 16 * s, y - 34 * s), 230f, 110f, false, paint)
-        paint.style = Paint.Style.FILL
-        // yeux selon le design choisi
-        val iris = EYE_COLORS[eColor.coerceIn(0, EYE_COLORS.size - 1)]
-        fun roundEye(ex: Float) {
-            paint.color = iris
-            c.drawOval(RectF(ex - 4 * s, y - 36 * s, ex + 4 * s, y - 24 * s), paint)
-            paint.color = Color.rgb(35, 22, 45)
-            c.drawOval(RectF(ex - 2 * s, y - 33 * s, ex + 2 * s, y - 26 * s), paint)
+
+        // ---------- Jambes ----------
+        val step = if (pose in 0..3) (if (pose % 2 == 0) 5f else -5f) else 0f
+        fun leg(side: Float, footShift: Float) {
+            val hipX = cx + side * 9 * s
+            val kneeX = cx + side * 10 * s + footShift * 0.4f * s
+            val ankleX = cx + side * 10 * s + footShift * s
+            val p = Path()
+            p.moveTo(hipX - 7 * s, y + 42 * s)
+            p.cubicTo(kneeX - 6 * s, y + 62 * s, ankleX - 4.5f * s, y + 78 * s, ankleX - 4 * s, y + 90 * s)
+            p.lineTo(ankleX + 4 * s, y + 90 * s)
+            p.cubicTo(ankleX + 4.5f * s, y + 76 * s, kneeX + 6 * s, y + 62 * s, hipX + 7 * s, y + 42 * s)
+            p.close()
+            grad(c, p, hipX - 7 * s, y + 42 * s, hipX + 7 * s, y + 90 * s,
+                intArrayOf(skinShadow, skinC, skinLight))
+            // genou doux
+            paint.color = Color.argb(52, 210, 130, 130)
+            c.drawOval(RectF(kneeX - 4 * s, y + 64 * s, kneeX + 4 * s, y + 71 * s), paint)
+        }
+        leg(-1f, step); leg(1f, -step)
+        // Chaussettes selon chaussures
+        if (shoeSt == 0 || shoeSt == 3) {
             paint.color = Color.WHITE
-            c.drawCircle(ex - 1.2f * s, y - 33 * s, 1.6f * s, paint)
-            c.drawCircle(ex + 1.4f * s, y - 28 * s, 0.9f * s, paint)
+            c.drawRoundRect(RectF(cx - 15 * s + step * s, y + 80 * s, cx - 5 * s + step * s, y + 91 * s), 3 * s, 3 * s, paint)
+            c.drawRoundRect(RectF(cx + 5 * s - step * s, y + 80 * s, cx + 15 * s - step * s, y + 91 * s), 3 * s, 3 * s, paint)
+            paint.color = o.top
+            c.drawRect(RectF(cx - 15 * s + step * s, y + 82 * s, cx - 5 * s + step * s, y + 85 * s), paint)
+            c.drawRect(RectF(cx + 5 * s - step * s, y + 82 * s, cx + 15 * s - step * s, y + 85 * s), paint)
         }
-        fun happyEye(ex: Float) {
-            paint.style = Paint.Style.STROKE; paint.strokeWidth = 3f * s; paint.color = iris
-            c.drawArc(RectF(ex - 5 * s, y - 36 * s, ex + 5 * s, y - 26 * s), 180f, 180f, false, paint)
+        // Chaussures
+        fun shoe(side: Float, footShift: Float) {
+            val fx = cx + side * 10 * s + footShift * s
+            val shoeColor = when (shoeSt) {
+                1 -> Color.rgb(70, 48, 80); 2 -> Color.rgb(255, 150, 190)
+                3 -> Color.WHITE; 4 -> o.top; 5 -> Color.rgb(45, 38, 70)
+                else -> o.accent
+            }
+            val p = Path()
+            p.moveTo(fx - 6 * s, y + 88 * s)
+            p.cubicTo(fx - 7 * s, y + 96 * s, fx - 4 * s, y + 99 * s, fx + 2 * s, y + 99 * s)
+            p.lineTo(fx + side * 13 * s, y + 99 * s)
+            p.cubicTo(fx + side * 16 * s, y + 99 * s, fx + side * 15 * s, y + 92 * s, fx + side * 8 * s, y + 90 * s)
+            p.cubicTo(fx + 4 * s, y + 88 * s, fx - 2 * s, y + 87 * s, fx - 6 * s, y + 88 * s)
+            p.close()
+            grad(c, p, fx - 7 * s, y + 87 * s, fx + 15 * s, y + 100 * s,
+                intArrayOf(blend(shoeColor, Color.WHITE, 0.35f), shoeColor, shade(shoeColor, 0.72f)))
+            paint.color = Color.WHITE
+            c.drawRoundRect(RectF(min(fx - 7 * s, fx + side * 15 * s), y + 97 * s, max(fx - 7 * s, fx + side * 15 * s), y + 101 * s), 2 * s, 2 * s, paint)
+            if (shoeSt == 1 || shoeSt == 5) { // bottines / bottes
+                gradRect(c, RectF(fx - 6 * s, y + 72 * s, fx + 6 * s, y + 92 * s), 4 * s,
+                    intArrayOf(blend(shoeColor, Color.WHITE, 0.25f), shoeColor, shade(shoeColor, 0.7f)), true)
+            }
+            if (shoeSt == 0) { // lacets
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.6f * s; paint.color = Color.WHITE
+                c.drawLine(fx - 3 * s, y + 91 * s, fx + 4 * s, y + 94 * s, paint)
+                c.drawLine(fx + 4 * s, y + 91 * s, fx - 3 * s, y + 94 * s, paint)
+                paint.style = Paint.Style.FILL
+            }
+            star(c, fx + side * 7 * s, y + 93 * s, 2.6f * s, Color.argb(220, 255, 255, 255))
+        }
+        shoe(-1f, step); shoe(1f, -step)
+
+        // ---------- Bas de tenue ----------
+        when (bottomSt) {
+            1 -> { // jupe tulle en couches
+                for (layer in 0..2) {
+                    val topY = y + (30 + layer * 9) * s
+                    val half = (24 + layer * 5) * s
+                    val p = Path()
+                    p.moveTo(cx - 16 * s, topY); p.lineTo(cx + 16 * s, topY)
+                    p.cubicTo(cx + half, topY + 8 * s, cx + half - 4 * s, topY + 18 * s, cx, topY + 20 * s)
+                    p.cubicTo(cx - half + 4 * s, topY + 18 * s, cx - half, topY + 8 * s, cx - 16 * s, topY)
+                    p.close()
+                    grad(c, p, cx - half, topY, cx + half, topY + 20 * s,
+                        intArrayOf(blend(o.skirt, Color.WHITE, 0.45f - layer * 0.12f), o.skirt, shade(o.skirt, 0.82f)))
+                }
+            }
+            2 -> { // short de scène
+                for (side in intArrayOf(-1, 1)) {
+                    val p = Path()
+                    p.moveTo(cx + side * 2 * s, y + 30 * s); p.lineTo(cx + side * 18 * s, y + 30 * s)
+                    p.lineTo(cx + side * 19 * s, y + 52 * s); p.lineTo(cx + side * 3 * s, y + 52 * s); p.close()
+                    grad(c, p, cx, y + 30 * s, cx + side * 19 * s, y + 52 * s,
+                        intArrayOf(blend(o.skirt, Color.WHITE, 0.3f), o.skirt, shade(o.skirt, 0.78f)))
+                    paint.color = o.accent
+                    c.drawRect(RectF(min(cx + side * 3 * s, cx + side * 19 * s), y + 48 * s, max(cx + side * 3 * s, cx + side * 19 * s), y + 52 * s), paint)
+                }
+            }
+            3 -> { // pantalon large
+                for (side in intArrayOf(-1, 1)) {
+                    val p = Path()
+                    p.moveTo(cx + side * 2 * s, y + 30 * s); p.lineTo(cx + side * 17 * s, y + 30 * s)
+                    p.lineTo(cx + side * 20 * s, y + 88 * s); p.lineTo(cx + side * 3 * s, y + 88 * s); p.close()
+                    grad(c, p, cx, y + 30 * s, cx + side * 20 * s, y + 88 * s,
+                        intArrayOf(blend(o.skirt, Color.WHITE, 0.32f), o.skirt, shade(o.skirt, 0.76f)))
+                }
+                paint.color = o.accent
+                c.drawRoundRect(RectF(cx - 17 * s, y + 29 * s, cx + 17 * s, y + 35 * s), 3 * s, 3 * s, paint)
+            }
+            4 -> { // jupe longue fluide
+                val p = Path()
+                p.moveTo(cx - 16 * s, y + 30 * s); p.lineTo(cx + 16 * s, y + 30 * s)
+                p.cubicTo(cx + 30 * s, y + 58 * s, cx + 32 * s, y + 80 * s, cx + 24 * s, y + 88 * s)
+                p.cubicTo(cx + 8 * s, y + 94 * s, cx - 8 * s, y + 94 * s, cx - 24 * s, y + 88 * s)
+                p.cubicTo(cx - 32 * s, y + 80 * s, cx - 30 * s, y + 58 * s, cx - 16 * s, y + 30 * s)
+                p.close()
+                grad(c, p, cx - 30 * s, y + 30 * s, cx + 30 * s, y + 92 * s,
+                    intArrayOf(blend(o.skirt, Color.WHITE, 0.4f), o.skirt, shade(o.skirt, 0.8f)))
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.6f * s
+                paint.color = Color.argb(90, 255, 255, 255)
+                for (i in -2..2) c.drawLine(cx + i * 6 * s, y + 38 * s, cx + i * 10 * s, y + 86 * s, paint)
+                paint.style = Paint.Style.FILL
+            }
+            5 -> { // jupe patineuse à plis
+                val p = Path()
+                p.moveTo(cx - 16 * s, y + 30 * s); p.lineTo(cx + 16 * s, y + 30 * s)
+                p.lineTo(cx + 34 * s, y + 62 * s); p.lineTo(cx - 34 * s, y + 62 * s); p.close()
+                grad(c, p, cx - 34 * s, y + 30 * s, cx + 34 * s, y + 62 * s,
+                    intArrayOf(blend(o.skirt, Color.WHITE, 0.42f), o.skirt, shade(o.skirt, 0.8f)))
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.8f * s
+                paint.color = Color.argb(100, 90, 40, 110)
+                for (i in -3..3) c.drawLine(cx + i * 4 * s, y + 34 * s, cx + i * 9 * s, y + 60 * s, paint)
+                paint.style = Paint.Style.FILL
+                paint.color = o.accent
+                c.drawRoundRect(RectF(cx - 34 * s, y + 58 * s, cx + 34 * s, y + 63 * s), 3 * s, 3 * s, paint)
+            }
+            else -> { // jupe plissée classique
+                val p = Path()
+                p.moveTo(cx - 16 * s, y + 30 * s); p.lineTo(cx + 16 * s, y + 30 * s)
+                p.lineTo(cx + 31 * s, y + 60 * s); p.lineTo(cx - 31 * s, y + 60 * s); p.close()
+                grad(c, p, cx - 31 * s, y + 30 * s, cx + 31 * s, y + 60 * s,
+                    intArrayOf(blend(o.skirt, Color.WHITE, 0.45f), o.skirt, shade(o.skirt, 0.82f)))
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.7f * s
+                paint.color = Color.argb(90, 90, 40, 110)
+                for (i in -3..3) c.drawLine(cx + i * 4.5f * s, y + 34 * s, cx + i * 8.5f * s, y + 58 * s, paint)
+                paint.style = Paint.Style.FILL
+                paint.color = o.accent
+                c.drawRoundRect(RectF(cx - 31 * s, y + 56 * s, cx + 31 * s, y + 61 * s), 3 * s, 3 * s, paint)
+            }
+        }
+
+        // ---------- Torse / haut ----------
+        val torso = Path()
+        torso.moveTo(cx - 18 * s, y - 6 * s)
+        torso.cubicTo(cx - 19 * s, y + 10 * s, cx - 15 * s, y + 24 * s, cx - 14 * s, y + 34 * s)
+        torso.lineTo(cx + 14 * s, y + 34 * s)
+        torso.cubicTo(cx + 15 * s, y + 24 * s, cx + 19 * s, y + 10 * s, cx + 18 * s, y - 6 * s)
+        torso.cubicTo(cx + 8 * s, y - 11 * s, cx - 8 * s, y - 11 * s, cx - 18 * s, y - 6 * s)
+        torso.close()
+        grad(c, torso, cx - 19 * s, y - 10 * s, cx + 19 * s, y + 34 * s,
+            intArrayOf(blend(o.top, Color.WHITE, 0.42f), o.top, shade(o.top, 0.78f)))
+        when (topSt) {
+            1 -> { // cardigan ouvert
+                paint.color = Color.argb(235, 255, 255, 255)
+                val inner = Path()
+                inner.moveTo(cx - 7 * s, y - 8 * s); inner.lineTo(cx + 7 * s, y - 8 * s)
+                inner.lineTo(cx + 10 * s, y + 34 * s); inner.lineTo(cx - 10 * s, y + 34 * s); inner.close()
+                c.drawPath(inner, paint)
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.4f * s; paint.color = o.accent
+                c.drawLine(cx - 7 * s, y - 8 * s, cx - 10 * s, y + 34 * s, paint)
+                c.drawLine(cx + 7 * s, y - 8 * s, cx + 10 * s, y + 34 * s, paint)
+                paint.style = Paint.Style.FILL
+                star(c, cx, y + 12 * s, 6 * s, o.top)
+            }
+            2 -> { // veste de scène
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.6f * s; paint.color = o.accent
+                c.drawLine(cx, y - 8 * s, cx, y + 34 * s, paint)
+                c.drawLine(cx - 12 * s, y - 7 * s, cx, y + 8 * s, paint)
+                c.drawLine(cx + 12 * s, y - 7 * s, cx, y + 8 * s, paint)
+                paint.style = Paint.Style.FILL
+                paint.color = o.accent
+                c.drawRoundRect(RectF(cx - 15 * s, y + 28 * s, cx + 15 * s, y + 34 * s), 3 * s, 3 * s, paint)
+                star(c, cx - 10 * s, y + 16 * s, 4 * s, Color.WHITE)
+            }
+            3 -> { // blouse col rond et nœud
+                paint.color = Color.WHITE
+                c.drawOval(RectF(cx - 10 * s, y - 12 * s, cx + 10 * s, y - 1 * s), paint)
+                heart(c, cx, y + 3 * s, 5 * s, o.accent)
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.6f * s
+                paint.color = Color.argb(110, 255, 255, 255)
+                for (i in -2..2) c.drawLine(cx + i * 6 * s, y + 8 * s, cx + i * 6 * s, y + 32 * s, paint)
+                paint.style = Paint.Style.FILL
+            }
+            4 -> { // hoodie doux
+                paint.color = blend(o.top, Color.WHITE, 0.25f)
+                c.drawOval(RectF(cx - 13 * s, y - 14 * s, cx + 13 * s, y + 2 * s), paint)
+                gradRect(c, RectF(cx - 11 * s, y + 18 * s, cx + 11 * s, y + 32 * s), 5 * s,
+                    intArrayOf(blend(o.top, Color.WHITE, 0.3f), shade(o.top, 0.85f)))
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 2f * s; paint.color = Color.WHITE
+                c.drawLine(cx - 4 * s, y - 4 * s, cx - 5 * s, y + 8 * s, paint)
+                c.drawLine(cx + 4 * s, y - 4 * s, cx + 5 * s, y + 8 * s, paint)
+                paint.style = Paint.Style.FILL
+                heart(c, cx, y + 10 * s, 5.5f * s, Color.WHITE)
+            }
+            5 -> { // haut paillettes
+                for (i in 0 until 14) {
+                    val px = cx + ((i * 37) % 29 - 14) * s
+                    val py = y + ((i * 23) % 36 - 4) * s
+                    star(c, px, py, (2 + i % 3) * s, Color.argb(220, 255, 255, 255))
+                }
+                paint.color = o.accent
+                c.drawRoundRect(RectF(cx - 15 * s, y + 28 * s, cx + 15 * s, y + 34 * s), 3 * s, 3 * s, paint)
+            }
+            else -> {
+                star(c, cx, y + 10 * s, 7.5f * s, o.accent)
+                paint.color = Color.argb(200, 255, 255, 255)
+                c.drawRoundRect(RectF(cx - 14 * s, y + 27 * s, cx + 14 * s, y + 32 * s), 3 * s, 3 * s, paint)
+            }
+        }
+
+        // ---------- Bras, mains, micro, sac ----------
+        val armL = when (pose) { 0 -> -52f; 1 -> 28f; 2 -> -14f; 3 -> 58f; 4 -> 118f; 5 -> -18f; 6 -> -24f; 7 -> -38f; else -> 16f }
+        val armR = when (pose) { 0 -> 58f; 1 -> -38f; 2 -> 52f; 3 -> -58f; 4 -> 118f; 5 -> 128f; 6 -> 96f; 7 -> -38f; else -> -16f }
+        fun arm(side: Float, angle: Float): Pair<Float, Float> {
+            val shoulderX = cx + side * 17 * s; val shoulderY = y + 1 * s
+            val rad = angle * PI / 180.0
+            val elbowX = shoulderX + side * (cos(rad) * 17 * s).toFloat()
+            val elbowY = shoulderY - (sin(rad) * 17 * s).toFloat() + 5 * s
+            val handX = if (pose == 4) cx + side * 7 * s else elbowX + side * (cos(rad + side * 0.35) * 16 * s).toFloat()
+            val handY = if (pose == 4) y - 48 * s else elbowY - (sin(rad + side * 0.35) * 16 * s).toFloat()
+            // manche
+            paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND
+            paint.strokeWidth = 11 * s; paint.color = shade(o.top, 0.92f)
+            c.drawLine(shoulderX, shoulderY, elbowX, elbowY, paint)
+            paint.strokeWidth = 8 * s; paint.color = skinC
+            c.drawLine(elbowX, elbowY, handX, handY, paint)
+            paint.style = Paint.Style.FILL
+            gradCircle(c, handX, handY, 5.2f * s, intArrayOf(skinLight, skinC, skinShadow))
+            // doigts doux
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.4f * s; paint.color = skinShadow
+            c.drawLine(handX - 2 * s, handY + 3 * s, handX - 3 * s, handY + 6 * s, paint)
+            c.drawLine(handX + 2 * s, handY + 3 * s, handX + 3 * s, handY + 6 * s, paint)
+            paint.style = Paint.Style.FILL
+            return Pair(handX, handY)
+        }
+        val handL = arm(-1f, armL)
+        val handR = arm(1f, armR)
+        if (pose == 4) heart(c, cx, y - 56 * s, 8 * s, Color.rgb(255, 105, 160))
+        // bracelet
+        if (jewel == 3 || jewel == 5) {
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.4f * s; paint.color = Color.rgb(255, 205, 70)
+            c.drawCircle(handL.first, handL.second - 5 * s, 5 * s, paint)
             paint.style = Paint.Style.FILL
         }
-        when (eStyle) {
-            1 -> { happyEye(cx - 11 * s); happyEye(cx + 11 * s) }
-            2 -> { star(c, cx - 11 * s, y - 30 * s, 6 * s, iris); star(c, cx + 11 * s, y - 30 * s, 6 * s, iris) }
-            3 -> { roundEye(cx - 11 * s); happyEye(cx + 11 * s) }
-            else -> { roundEye(cx - 11 * s); roundEye(cx + 11 * s) }
+        // sac bandoulière
+        if (bagSt > 0) {
+            val bagColors = intArrayOf(Color.rgb(255, 150, 190), Color.rgb(150, 200, 255), Color.rgb(255, 217, 100), Color.rgb(190, 160, 255))
+            val bc = bagColors[(bagSt - 1).coerceIn(0, 3)]
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = 3 * s; paint.color = shade(bc, 0.75f)
+            c.drawLine(cx - 14 * s, y - 4 * s, cx + 24 * s, y + 38 * s, paint)
+            paint.style = Paint.Style.FILL
+            gradRect(c, RectF(cx + 13 * s, y + 34 * s, cx + 36 * s, y + 54 * s), 7 * s,
+                intArrayOf(blend(bc, Color.WHITE, 0.4f), bc, shade(bc, 0.78f)))
+            heart(c, cx + 24.5f * s, y + 44 * s, 5 * s, Color.WHITE)
         }
-        // blush selon le design choisi
-        when (blush) {
-            0 -> { paint.color = Color.argb(150, 255, 140, 175)
-                c.drawOval(RectF(cx - 22 * s, y - 24 * s, cx - 12 * s, y - 18 * s), paint)
-                c.drawOval(RectF(cx + 12 * s, y - 24 * s, cx + 22 * s, y - 18 * s), paint) }
-            1 -> { paint.color = Color.argb(130, 255, 170, 130)
-                c.drawOval(RectF(cx - 21 * s, y - 23 * s, cx - 13 * s, y - 18 * s), paint)
-                c.drawOval(RectF(cx + 13 * s, y - 23 * s, cx + 21 * s, y - 18 * s), paint) }
-            2 -> { star(c, cx - 17 * s, y - 21 * s, 4.5f * s, Color.rgb(255, 180, 60))
-                star(c, cx + 17 * s, y - 21 * s, 4.5f * s, Color.rgb(255, 180, 60))
-                star(c, cx - 13 * s, y - 17 * s, 2.8f * s, Color.rgb(255, 126, 182))
-                star(c, cx + 13 * s, y - 17 * s, 2.8f * s, Color.rgb(255, 126, 182)) }
+        // micro
+        val micColor = MIC_COLORS[micSt.coerceIn(0, MIC_COLORS.size - 1)]
+        val mx = handR.first; val my = handR.second
+        paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND
+        paint.strokeWidth = 4.5f * s; paint.color = shade(micColor, 0.72f)
+        c.drawLine(mx, my + 2 * s, mx - 4 * s, my + 14 * s, paint)
+        paint.style = Paint.Style.FILL
+        gradCircle(c, mx + 1 * s, my - 5 * s, 7 * s, intArrayOf(blend(micColor, Color.WHITE, 0.55f), micColor, shade(micColor, 0.62f)))
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.2f * s
+        paint.color = Color.argb(130, 255, 255, 255)
+        c.drawArc(RectF(mx - 5 * s, my - 11 * s, mx + 7 * s, my + 1 * s), 200f, 130f, false, paint)
+        c.drawLine(mx - 4 * s, my - 8 * s, mx + 6 * s, my - 8 * s, paint)
+        paint.style = Paint.Style.FILL
+        star(c, mx + 8 * s, my - 13 * s, 3 * s, Color.argb(220, 255, 230, 120))
+
+        // ---------- Cou, oreilles, visage ----------
+        gradRect(c, RectF(cx - 6.5f * s, y - 22 * s, cx + 6.5f * s, y - 2 * s), 5 * s,
+            intArrayOf(skinShadow, skinC, skinLight), true)
+        paint.color = Color.argb(70, 160, 90, 80)
+        c.drawOval(RectF(cx - 7 * s, y - 20 * s, cx + 7 * s, y - 11 * s), paint)
+        val faceW = floatArrayOf(23f, 24.5f, 25.5f, 21.5f, 23.5f)[fShape.coerceIn(0, 4)]
+        val faceH = floatArrayOf(29f, 28f, 26f, 30f, 27f)[fShape.coerceIn(0, 4)]
+        val headCy = y - 39 * s
+        for (side in intArrayOf(-1, 1)) {
+            gradCircle(c, cx + side * faceW * s, headCy + 2 * s, 5.5f * s, intArrayOf(skinLight, skinC, skinShadow))
+            paint.color = Color.argb(90, 210, 130, 130)
+            c.drawOval(RectF(cx + side * faceW * s - 2.5f * s, headCy, cx + side * faceW * s + 2.5f * s, headCy + 5 * s), paint)
+            if (jewel == 1 || jewel == 4 || jewel == 5) {
+                paint.color = Color.rgb(255, 205, 70)
+                c.drawCircle(cx + side * faceW * s, headCy + 8 * s, 2.2f * s, paint)
+                if (jewel != 1) star(c, cx + side * faceW * s, headCy + 13 * s, 3.2f * s, Color.rgb(255, 190, 60))
+            }
+        }
+        val face = Path()
+        val chin = when (fShape) { 1 -> 0.42f; 2 -> 0.72f; 3 -> 0.36f; 4 -> 0.66f; else -> 0.52f }
+        face.moveTo(cx - faceW * s, headCy - 6 * s)
+        face.cubicTo(cx - faceW * s, headCy - faceH * s, cx - faceW * 0.45f * s, headCy - (faceH + 3) * s, cx, headCy - (faceH + 3) * s)
+        face.cubicTo(cx + faceW * 0.45f * s, headCy - (faceH + 3) * s, cx + faceW * s, headCy - faceH * s, cx + faceW * s, headCy - 6 * s)
+        face.cubicTo(cx + faceW * s, headCy + faceH * 0.45f * s, cx + faceW * chin * s, headCy + faceH * 0.92f * s, cx, headCy + faceH * s)
+        face.cubicTo(cx - faceW * chin * s, headCy + faceH * 0.92f * s, cx - faceW * s, headCy + faceH * 0.45f * s, cx - faceW * s, headCy - 6 * s)
+        face.close()
+        grad(c, face, cx - faceW * s, headCy - faceH * s, cx + faceW * s, headCy + faceH * s,
+            intArrayOf(skinLight, skinC, blend(skinC, skinShadow, 0.55f)))
+        // contour / lumière du visage
+        paint.color = Color.argb(if (finish == 1) 92 else 48, 255, 255, 255)
+        c.drawOval(RectF(cx - 13 * s, headCy - 22 * s, cx + 3 * s, headCy - 6 * s), paint)
+        c.drawOval(RectF(cx - 3 * s, headCy - 8 * s, cx + 3 * s, headCy + 10 * s), paint)
+        paint.color = Color.argb(34, 190, 110, 100)
+        c.drawOval(RectF(cx + faceW * 0.55f * s, headCy - 4 * s, cx + faceW * s, headCy + 18 * s), paint)
+        c.drawOval(RectF(cx - faceW * s, headCy - 4 * s, cx - faceW * 0.55f * s, headCy + 18 * s), paint)
+        if (finish == 3) { // paillettes
+            star(c, cx - 16 * s, headCy + 4 * s, 3 * s, Color.argb(220, 255, 210, 90))
+            star(c, cx + 15 * s, headCy + 1 * s, 2.6f * s, Color.argb(220, 255, 160, 210))
+            star(c, cx + 9 * s, headCy - 17 * s, 2.2f * s, Color.argb(200, 255, 255, 255))
+        }
+        if (finish == 2) { // rosé
+            paint.color = Color.argb(42, 255, 140, 175)
+            c.drawOval(RectF(cx - 20 * s, headCy - 2 * s, cx + 20 * s, headCy + 16 * s), paint)
+        }
+        // collier
+        if (jewel == 2 || jewel == 4 || jewel == 5) {
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = 2f * s; paint.color = Color.rgb(255, 205, 70)
+            c.drawArc(RectF(cx - 11 * s, y - 17 * s, cx + 11 * s, y + 3 * s), 15f, 150f, false, paint)
+            paint.style = Paint.Style.FILL
+            heart(c, cx, y - 4 * s, 4 * s, Color.rgb(255, 150, 190))
+        }
+
+        // ---------- Cheveux devant / frange ----------
+        val fringePath = Path()
+        when (fringe) {
+            1 -> { // rideau
+                fringePath.moveTo(cx - faceW * s - 3 * s, headCy - 2 * s)
+                fringePath.cubicTo(cx - faceW * s - 4 * s, headCy - (faceH + 8) * s, cx + faceW * s + 4 * s, headCy - (faceH + 8) * s, cx + faceW * s + 3 * s, headCy - 2 * s)
+                fringePath.cubicTo(cx + 15 * s, headCy - 22 * s, cx + 7 * s, headCy - 25 * s, cx + 2 * s, headCy - 18 * s)
+                fringePath.cubicTo(cx - 2 * s, headCy - 25 * s, cx - 15 * s, headCy - 22 * s, cx - faceW * s - 3 * s, headCy - 2 * s)
+            }
+            2 -> { // côté
+                fringePath.moveTo(cx - faceW * s - 3 * s, headCy - 4 * s)
+                fringePath.cubicTo(cx - faceW * s - 4 * s, headCy - (faceH + 8) * s, cx + faceW * s + 4 * s, headCy - (faceH + 8) * s, cx + faceW * s + 3 * s, headCy - 8 * s)
+                fringePath.cubicTo(cx + 10 * s, headCy - 13 * s, cx - 8 * s, headCy - 24 * s, cx - faceW * s - 3 * s, headCy - 4 * s)
+            }
+            3 -> { // sans frange, raie au milieu
+                fringePath.moveTo(cx - faceW * s - 3 * s, headCy + 2 * s)
+                fringePath.cubicTo(cx - faceW * s - 5 * s, headCy - (faceH + 9) * s, cx - 8 * s, headCy - (faceH + 7) * s, cx, headCy - (faceH + 2) * s)
+                fringePath.cubicTo(cx + 8 * s, headCy - (faceH + 7) * s, cx + faceW * s + 5 * s, headCy - (faceH + 9) * s, cx + faceW * s + 3 * s, headCy + 2 * s)
+                fringePath.cubicTo(cx + 18 * s, headCy - 20 * s, cx + 8 * s, headCy - 27 * s, cx, headCy - 27 * s)
+                fringePath.cubicTo(cx - 8 * s, headCy - 27 * s, cx - 18 * s, headCy - 20 * s, cx - faceW * s - 3 * s, headCy + 2 * s)
+            }
+            4 -> { // frange cœur / pointes
+                fringePath.moveTo(cx - faceW * s - 3 * s, headCy - 6 * s)
+                fringePath.cubicTo(cx - faceW * s - 4 * s, headCy - (faceH + 8) * s, cx + faceW * s + 4 * s, headCy - (faceH + 8) * s, cx + faceW * s + 3 * s, headCy - 6 * s)
+                fringePath.lineTo(cx + 14 * s, headCy - 18 * s); fringePath.lineTo(cx + 7 * s, headCy - 10 * s)
+                fringePath.lineTo(cx, headCy - 19 * s); fringePath.lineTo(cx - 7 * s, headCy - 10 * s)
+                fringePath.lineTo(cx - 14 * s, headCy - 18 * s); fringePath.close()
+            }
+            else -> { // droite douce
+                fringePath.moveTo(cx - faceW * s - 3 * s, headCy - 5 * s)
+                fringePath.cubicTo(cx - faceW * s - 4 * s, headCy - (faceH + 8) * s, cx + faceW * s + 4 * s, headCy - (faceH + 8) * s, cx + faceW * s + 3 * s, headCy - 5 * s)
+                fringePath.cubicTo(cx + 14 * s, headCy - 16 * s, cx + 6 * s, headCy - 13 * s, cx, headCy - 16 * s)
+                fringePath.cubicTo(cx - 7 * s, headCy - 13 * s, cx - 15 * s, headCy - 16 * s, cx - faceW * s - 3 * s, headCy - 5 * s)
+            }
+        }
+        fringePath.close()
+        grad(c, fringePath, cx - faceW * s, headCy - (faceH + 8) * s, cx + faceW * s, headCy,
+            intArrayOf(shade(hairC, 0.78f), hairC, hairC2, shade(hairC, 0.82f)))
+        // mèches de devant
+        paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND
+        for (i in -3..3) {
+            paint.strokeWidth = 1.5f * s
+            paint.color = if (i % 2 == 0) Color.argb(strandAlpha, 255, 255, 255) else Color.argb(100, 60, 30, 60)
+            val sx = cx + i * 6.5f * s
+            c.drawLine(sx, headCy - (faceH + 4) * s, sx + i * 1.2f * s, headCy - 15 * s, paint)
+        }
+        paint.style = Paint.Style.FILL
+        // accessoire cheveux
+        when (accessory) {
+            1 -> { // nœud
+                paint.color = Color.rgb(255, 105, 160)
+                c.drawOval(RectF(cx + 10 * s, headCy - (faceH + 9) * s, cx + 24 * s, headCy - (faceH - 1) * s), paint)
+                c.drawOval(RectF(cx + 20 * s, headCy - (faceH + 9) * s, cx + 34 * s, headCy - (faceH - 1) * s), paint)
+                gradCircle(c, cx + 22 * s, headCy - (faceH + 4) * s, 4.5f * s, intArrayOf(Color.WHITE, Color.rgb(255, 150, 190), Color.rgb(220, 80, 140)))
+            }
+            2 -> { // couronne
+                val p = Path()
+                p.moveTo(cx - 13 * s, headCy - (faceH + 3) * s)
+                p.lineTo(cx - 13 * s, headCy - (faceH + 14) * s); p.lineTo(cx - 6 * s, headCy - (faceH + 7) * s)
+                p.lineTo(cx, headCy - (faceH + 16) * s); p.lineTo(cx + 6 * s, headCy - (faceH + 7) * s)
+                p.lineTo(cx + 13 * s, headCy - (faceH + 14) * s); p.lineTo(cx + 13 * s, headCy - (faceH + 3) * s)
+                p.close()
+                grad(c, p, cx - 13 * s, headCy - (faceH + 16) * s, cx + 13 * s, headCy - (faceH + 3) * s,
+                    intArrayOf(Color.rgb(255, 240, 160), Color.rgb(255, 205, 70), Color.rgb(220, 150, 30)))
+                heart(c, cx, headCy - (faceH + 7) * s, 3.5f * s, Color.rgb(255, 105, 160))
+            }
+            3 -> { star(c, cx + 19 * s, headCy - (faceH + 2) * s, 6 * s, Color.rgb(255, 205, 70))
+                   star(c, cx - 19 * s, headCy - (faceH + 1) * s, 4.5f * s, Color.rgb(255, 150, 210)) }
+            4 -> { // perles
+                paint.color = Color.WHITE
+                for (i in -3..3) c.drawCircle(cx + i * 6 * s, headCy - (faceH + 5 - abs(i)) * s, 2.4f * s, paint)
+            }
+            5 -> { // serre-tête
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 4.5f * s; paint.color = o.accent
+                c.drawArc(RectF(cx - (faceW + 2) * s, headCy - (faceH + 10) * s, cx + (faceW + 2) * s, headCy + 8 * s), 185f, 170f, false, paint)
+                paint.style = Paint.Style.FILL
+                heart(c, cx + 18 * s, headCy - (faceH + 4) * s, 4.5f * s, o.accent)
+            }
+            6 -> { // fleurs
+                for (fx in floatArrayOf(-18f, 18f)) {
+                    for (i in 0 until 5) {
+                        val ang = i * PI * 2 / 5
+                        paint.color = Color.rgb(255, 170, 210)
+                        c.drawCircle(cx + fx * s + (cos(ang) * 4 * s).toFloat(), headCy - (faceH + 3) * s + (sin(ang) * 4 * s).toFloat(), 3.4f * s, paint)
+                    }
+                    paint.color = Color.rgb(255, 220, 90)
+                    c.drawCircle(cx + fx * s, headCy - (faceH + 3) * s, 2.8f * s, paint)
+                }
+            }
+            7 -> heart(c, cx + 20 * s, headCy - (faceH + 4) * s, 6.5f * s, Color.rgb(255, 105, 160))
             else -> { }
         }
-        // marque du visage
+
+        // ---------- Maquillage et visage ----------
+        val eyeY = headCy - 3 * s
+        val eyeDx = faceW * 0.46f * s
+        val shadowC = SHADOW_COLORS[shadow.coerceIn(0, SHADOW_COLORS.size - 1)]
+        if (shadow > 0) {
+            for (side in intArrayOf(-1, 1)) {
+                paint.color = Color.argb(105, Color.red(shadowC), Color.green(shadowC), Color.blue(shadowC))
+                c.drawOval(RectF(cx + side * eyeDx - 8 * s, eyeY - 10 * s, cx + side * eyeDx + 8 * s, eyeY + 1 * s), paint)
+                paint.color = Color.argb(70, 255, 255, 255)
+                c.drawOval(RectF(cx + side * eyeDx - 5 * s, eyeY - 9 * s, cx + side * eyeDx + 2 * s, eyeY - 4 * s), paint)
+            }
+        }
+        // sourcils
+        val browLift = when (expr) { 3 -> -3f; 4 -> 1.5f; else -> 0f }
+        paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND
+        paint.strokeWidth = when (brows) { 1 -> 3.4f; 3 -> 2f; else -> 2.7f } * s
+        paint.color = Color.argb(205, Color.red(shade(hairC, 0.62f)), Color.green(shade(hairC, 0.62f)), Color.blue(shade(hairC, 0.62f)))
+        for (side in intArrayOf(-1, 1)) {
+            val bx = cx + side * eyeDx
+            val p = Path()
+            when (brows) {
+                1 -> { p.moveTo(bx - 7 * s, eyeY - 11 * s + browLift * s); p.cubicTo(bx - 2 * s, eyeY - 14 * s + browLift * s, bx + 4 * s, eyeY - 14 * s + browLift * s, bx + 7 * s, eyeY - 11 * s + browLift * s) }
+                2 -> { p.moveTo(bx - 7 * s, eyeY - 9 * s + browLift * s); p.lineTo(bx + 7 * s, eyeY - (if (side < 0) 13 else 10) * s + browLift * s) }
+                3 -> { p.moveTo(bx - 6 * s, eyeY - 12 * s + browLift * s); p.cubicTo(bx, eyeY - 15 * s + browLift * s, bx + 4 * s, eyeY - 14 * s + browLift * s, bx + 7 * s, eyeY - 10 * s + browLift * s) }
+                4 -> { p.moveTo(bx - 7 * s, eyeY - 13 * s + browLift * s); p.cubicTo(bx - 1 * s, eyeY - 10 * s + browLift * s, bx + 4 * s, eyeY - 10 * s + browLift * s, bx + 7 * s, eyeY - 13 * s + browLift * s) }
+                else -> { p.moveTo(bx - 7 * s, eyeY - 10 * s + browLift * s); p.cubicTo(bx - 2 * s, eyeY - 13.5f * s + browLift * s, bx + 4 * s, eyeY - 13.5f * s + browLift * s, bx + 7 * s, eyeY - 10.5f * s + browLift * s) }
+            }
+            c.drawPath(p, paint)
+        }
+        paint.style = Paint.Style.FILL
+        // yeux détaillés
+        val iris = EYE_COLORS[eColor.coerceIn(0, EYE_COLORS.size - 1)]
+        fun detailedEye(ex: Float, side: Int) {
+            val ew = when (eStyle) { 4 -> 5.6f; 5 -> 6.4f; 6 -> 6.8f; else -> 6.1f } * s
+            val eh = when (eStyle) { 4 -> 4.6f; 5 -> 5.2f; 6 -> 7f; else -> 6.2f } * s
+            // blanc de l'œil en amande
+            val white = Path()
+            white.moveTo(ex - ew, eyeY)
+            white.cubicTo(ex - ew * 0.45f, eyeY - eh, ex + ew * 0.45f, eyeY - eh, ex + ew, eyeY)
+            white.cubicTo(ex + ew * 0.45f, eyeY + eh * 0.72f, ex - ew * 0.45f, eyeY + eh * 0.72f, ex - ew, eyeY)
+            white.close()
+            grad(c, white, ex - ew, eyeY - eh, ex + ew, eyeY + eh,
+                intArrayOf(Color.WHITE, Color.rgb(255, 248, 250), Color.rgb(238, 220, 232)))
+            // iris
+            c.save(); c.clipPath(white)
+            gradCircle(c, ex, eyeY - 0.5f * s, 4.6f * s,
+                intArrayOf(blend(iris, Color.WHITE, 0.55f), iris, shade(iris, 0.5f)))
+            paint.color = Color.rgb(28, 18, 38)
+            c.drawCircle(ex, eyeY - 0.5f * s, 2.15f * s, paint)
+            paint.color = Color.WHITE
+            c.drawCircle(ex - 1.5f * s, eyeY - 2.6f * s, 1.45f * s, paint)
+            c.drawCircle(ex + 1.7f * s, eyeY + 1.2f * s, 0.85f * s, paint)
+            paint.color = Color.argb(150, 255, 190, 220)
+            c.drawOval(RectF(ex - 3.6f * s, eyeY + 1.6f * s, ex + 3.6f * s, eyeY + 4.2f * s), paint)
+            c.restore()
+            // paupière supérieure et liner
+            paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND
+            paint.strokeWidth = when (liner) { 0 -> 1.5f; 2 -> 3f; 3 -> 2.5f; else -> 2.1f } * s
+            paint.color = when (liner) { 3 -> Color.rgb(190, 90, 170); 4 -> Color.rgb(90, 70, 160); else -> Color.rgb(48, 30, 55) }
+            val lid = Path()
+            lid.moveTo(ex - ew, eyeY)
+            lid.cubicTo(ex - ew * 0.45f, eyeY - eh - 0.8f * s, ex + ew * 0.45f, eyeY - eh - 0.8f * s, ex + ew, eyeY)
+            if (liner == 1 || liner == 2 || eStyle == 5) lid.lineTo(ex + side * (ew + 4 * s), eyeY - 3.5f * s)
+            c.drawPath(lid, paint)
+            // pli de paupière
+            paint.strokeWidth = 1.1f * s; paint.color = Color.argb(90, 170, 110, 120)
+            c.drawArc(RectF(ex - ew, eyeY - eh - 4 * s, ex + ew, eyeY + 2 * s), 205f, 130f, false, paint)
+            // cils
+            val lashCount = when (lashes) { 0 -> 0; 1 -> 3; 2 -> 5; 3 -> 7; else -> 5 }
+            val lashLen = when (lashes) { 1 -> 2.6f; 2 -> 4f; 3 -> 5.4f; 4 -> 4.6f; else -> 0f } * s
+            paint.strokeWidth = 1.5f * s; paint.color = Color.rgb(45, 28, 52)
+            for (i in 0 until lashCount) {
+                val t = if (lashCount == 1) 0.5f else i.toFloat() / (lashCount - 1)
+                val lx = ex - ew + t * ew * 2
+                val ly = eyeY - eh * (0.55f + 0.45f * sin(t * PI).toFloat())
+                c.drawLine(lx, ly, lx + (t - 0.5f) * 4 * s + side * if (lashes == 4) 1.5f * s else 0f, ly - lashLen, paint)
+            }
+            paint.style = Paint.Style.FILL
+        }
+        fun happyEye(ex: Float) {
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = 3.2f * s; paint.strokeCap = Paint.Cap.ROUND
+            paint.color = Color.rgb(55, 34, 62)
+            c.drawArc(RectF(ex - 6 * s, eyeY - 6 * s, ex + 6 * s, eyeY + 5 * s), 185f, 170f, false, paint)
+            paint.style = Paint.Style.FILL
+        }
+        when {
+            expr == 1 -> { happyEye(cx - eyeDx); happyEye(cx + eyeDx) }
+            eStyle == 1 -> { happyEye(cx - eyeDx); happyEye(cx + eyeDx) }
+            eStyle == 2 -> { star(c, cx - eyeDx, eyeY, 6.5f * s, iris); star(c, cx + eyeDx, eyeY, 6.5f * s, iris) }
+            eStyle == 3 || expr == 5 -> { detailedEye(cx - eyeDx, -1); happyEye(cx + eyeDx) }
+            else -> { detailedEye(cx - eyeDx, -1); detailedEye(cx + eyeDx, 1) }
+        }
+        // nez
+        paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND
+        paint.strokeWidth = 1.6f * s; paint.color = Color.argb(150, 190, 120, 110)
+        when (nose) {
+            1 -> c.drawLine(cx + 1 * s, eyeY + 5 * s, cx - 1.5f * s, eyeY + 12 * s, paint)
+            2 -> { c.drawArc(RectF(cx - 3.5f * s, eyeY + 7 * s, cx + 3.5f * s, eyeY + 14 * s), 20f, 140f, false, paint) }
+            3 -> { c.drawLine(cx, eyeY + 4 * s, cx, eyeY + 11 * s, paint)
+                   c.drawArc(RectF(cx - 3 * s, eyeY + 8 * s, cx + 3 * s, eyeY + 14 * s), 25f, 130f, false, paint) }
+            else -> c.drawArc(RectF(cx - 2.5f * s, eyeY + 8 * s, cx + 3 * s, eyeY + 13.5f * s), 35f, 110f, false, paint)
+        }
+        paint.style = Paint.Style.FILL
+        paint.color = Color.argb(70, 255, 255, 255)
+        c.drawOval(RectF(cx - 1.8f * s, eyeY + 3 * s, cx + 1.2f * s, eyeY + 11 * s), paint)
+        // blush
+        val blushColor = when (blush) {
+            1 -> Color.argb(125, 255, 170, 130); 4 -> Color.argb(130, 255, 130, 110)
+            5 -> Color.argb(115, 255, 190, 110); else -> Color.argb(140, 255, 140, 175)
+        }
+        when (blush) {
+            3 -> { }
+            2 -> { star(c, cx - 16 * s, eyeY + 10 * s, 4.2f * s, Color.rgb(255, 190, 70))
+                   star(c, cx + 16 * s, eyeY + 10 * s, 4.2f * s, Color.rgb(255, 190, 70))
+                   star(c, cx - 11 * s, eyeY + 14 * s, 2.6f * s, Color.rgb(255, 140, 200))
+                   star(c, cx + 11 * s, eyeY + 14 * s, 2.6f * s, Color.rgb(255, 140, 200)) }
+            6 -> { heart(c, cx - 16 * s, eyeY + 10 * s, 4.2f * s, Color.argb(190, 255, 120, 170))
+                   heart(c, cx + 16 * s, eyeY + 10 * s, 4.2f * s, Color.argb(190, 255, 120, 170)) }
+            else -> {
+                paint.color = blushColor
+                c.drawOval(RectF(cx - 21 * s, eyeY + 6 * s, cx - 9 * s, eyeY + 14 * s), paint)
+                c.drawOval(RectF(cx + 9 * s, eyeY + 6 * s, cx + 21 * s, eyeY + 14 * s), paint)
+                paint.color = Color.argb(65, 255, 255, 255)
+                c.drawOval(RectF(cx - 18 * s, eyeY + 7 * s, cx - 12 * s, eyeY + 10 * s), paint)
+                c.drawOval(RectF(cx + 12 * s, eyeY + 7 * s, cx + 18 * s, eyeY + 10 * s), paint)
+            }
+        }
+        // marques
         when (mark) {
             1 -> { paint.color = Color.argb(190, 190, 120, 80)
-                for (dx in floatArrayOf(-9f, -5f, -1f, 3f, 7f)) c.drawCircle(cx + dx * s, y - 22 * s, 1.1f * s, paint)
-                for (dx in floatArrayOf(-7f, 0f, 6f)) c.drawCircle(cx + dx * s, y - 19 * s, 1f * s, paint) }
-            2 -> { paint.color = Color.rgb(90, 55, 45); c.drawCircle(cx + 8 * s, y - 15 * s, 1.6f * s, paint) }
-            3 -> star(c, cx - 18 * s, y - 27 * s, 4f * s, Color.rgb(255, 190, 40))
+                for (dx in floatArrayOf(-9f, -5f, -1f, 3f, 7f)) c.drawCircle(cx + dx * s, eyeY + 10 * s, 1.05f * s, paint)
+                for (dx in floatArrayOf(-7f, 0f, 6f)) c.drawCircle(cx + dx * s, eyeY + 13 * s, 0.95f * s, paint) }
+            2 -> { paint.color = Color.rgb(90, 55, 45); c.drawCircle(cx + 8 * s, eyeY + 16 * s, 1.5f * s, paint) }
+            3 -> star(c, cx - 18 * s, eyeY + 4 * s, 3.8f * s, Color.rgb(255, 190, 40))
+            4 -> { star(c, cx - 17 * s, eyeY + 5 * s, 3.4f * s, Color.rgb(255, 190, 40))
+                   star(c, cx + 17 * s, eyeY + 5 * s, 3.4f * s, Color.rgb(255, 150, 210)) }
+            5 -> { paint.color = Color.WHITE
+                   c.drawCircle(cx - 15 * s, eyeY + 13 * s, 1.8f * s, paint)
+                   c.drawCircle(cx + 15 * s, eyeY + 13 * s, 1.8f * s, paint)
+                   c.drawCircle(cx, eyeY + 15 * s, 1.5f * s, paint) }
+            6 -> { paint.color = Color.argb(190, 255, 170, 80)
+                   c.drawCircle(cx - 16 * s, eyeY + 10 * s, 3.4f * s, paint)
+                   paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.4f * s
+                   for (i in 0 until 8) {
+                       val ang = i * PI / 4
+                       c.drawLine(cx - 16 * s + (cos(ang) * 4.5f * s).toFloat(), eyeY + 10 * s + (sin(ang) * 4.5f * s).toFloat(),
+                           cx - 16 * s + (cos(ang) * 6.5f * s).toFloat(), eyeY + 10 * s + (sin(ang) * 6.5f * s).toFloat(), paint)
+                   }
+                   paint.style = Paint.Style.FILL }
             else -> { }
         }
-        // bouche selon le design choisi
-        when (mouth) {
-            1 -> { paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.8f * s; paint.color = Color.rgb(220, 80, 120)
-                c.drawArc(RectF(cx - 6 * s, y - 24 * s, cx + 6 * s, y - 13 * s), 15f, 150f, false, paint)
+        // bouche / lèvres
+        val lipC = LIP_COLORS[lip.coerceIn(0, LIP_COLORS.size - 1)]
+        val mouthY = headCy + 19 * s
+        val effectiveMouth = when (expr) { 1 -> 2; 3 -> 6; 4 -> 1; else -> mouth }
+        when (effectiveMouth) {
+            1 -> { paint.style = Paint.Style.STROKE; paint.strokeWidth = 3f * s; paint.strokeCap = Paint.Cap.ROUND
+                paint.color = lipC
+                c.drawArc(RectF(cx - 7 * s, mouthY - 7 * s, cx + 7 * s, mouthY + 5 * s), 18f, 144f, false, paint)
                 paint.style = Paint.Style.FILL }
-            2 -> { paint.color = Color.rgb(190, 60, 100)
-                c.drawArc(RectF(cx - 7 * s, y - 23 * s, cx + 7 * s, y - 10 * s), 0f, 180f, true, paint)
+            2 -> { // grand sourire dents
+                val p = Path()
+                p.moveTo(cx - 8 * s, mouthY - 3 * s)
+                p.cubicTo(cx - 4 * s, mouthY + 7 * s, cx + 4 * s, mouthY + 7 * s, cx + 8 * s, mouthY - 3 * s)
+                p.cubicTo(cx + 3 * s, mouthY - 1 * s, cx - 3 * s, mouthY - 1 * s, cx - 8 * s, mouthY - 3 * s)
+                p.close()
+                grad(c, p, cx - 8 * s, mouthY - 3 * s, cx + 8 * s, mouthY + 7 * s,
+                    intArrayOf(shade(lipC, 0.75f), lipC, blend(lipC, Color.WHITE, 0.25f)))
                 paint.color = Color.WHITE
-                c.drawRect(RectF(cx - 5 * s, y - 16.5f * s, cx + 5 * s, y - 14 * s), paint) }
-            3 -> heart(c, cx, y - 17 * s, 4.5f * s, Color.rgb(240, 90, 140))
-            else -> { paint.color = Color.rgb(230, 90, 130)
-                c.drawOval(RectF(cx - 4 * s, y - 20 * s, cx + 4 * s, y - 14 * s), paint) }
+                c.drawRoundRect(RectF(cx - 5.5f * s, mouthY - 2.2f * s, cx + 5.5f * s, mouthY + 1.2f * s), 1.5f * s, 1.5f * s, paint)
+            }
+            3 -> heart(c, cx, mouthY, 5 * s, lipC)
+            4 -> { // lèvres brillantes
+                val p = Path()
+                p.moveTo(cx - 8 * s, mouthY)
+                p.cubicTo(cx - 4 * s, mouthY - 5 * s, cx - 1 * s, mouthY - 2 * s, cx, mouthY - 3.5f * s)
+                p.cubicTo(cx + 1 * s, mouthY - 2 * s, cx + 4 * s, mouthY - 5 * s, cx + 8 * s, mouthY)
+                p.cubicTo(cx + 4 * s, mouthY + 6 * s, cx - 4 * s, mouthY + 6 * s, cx - 8 * s, mouthY)
+                p.close()
+                grad(c, p, cx - 8 * s, mouthY - 5 * s, cx + 8 * s, mouthY + 6 * s,
+                    intArrayOf(blend(lipC, Color.WHITE, 0.45f), lipC, shade(lipC, 0.78f)))
+                paint.color = Color.argb(210, 255, 255, 255)
+                c.drawOval(RectF(cx - 4 * s, mouthY + 1 * s, cx + 1 * s, mouthY + 3.4f * s), paint)
+            }
+            5 -> { // bouche chat
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.6f * s; paint.strokeCap = Paint.Cap.ROUND
+                paint.color = lipC
+                c.drawArc(RectF(cx - 7 * s, mouthY - 5 * s, cx, mouthY + 4 * s), 15f, 140f, false, paint)
+                c.drawArc(RectF(cx, mouthY - 5 * s, cx + 7 * s, mouthY + 4 * s), 25f, 140f, false, paint)
+                paint.style = Paint.Style.FILL
+            }
+            6 -> { gradCircle(c, cx, mouthY, 4.6f * s, intArrayOf(blend(lipC, Color.WHITE, 0.4f), lipC, shade(lipC, 0.65f))) }
+            else -> { // petit o / lèvres douces
+                val p = Path()
+                p.moveTo(cx - 6.5f * s, mouthY)
+                p.cubicTo(cx - 3 * s, mouthY - 4.5f * s, cx - 1 * s, mouthY - 1.5f * s, cx, mouthY - 3 * s)
+                p.cubicTo(cx + 1 * s, mouthY - 1.5f * s, cx + 3 * s, mouthY - 4.5f * s, cx + 6.5f * s, mouthY)
+                p.cubicTo(cx + 3 * s, mouthY + 5 * s, cx - 3 * s, mouthY + 5 * s, cx - 6.5f * s, mouthY)
+                p.close()
+                grad(c, p, cx - 6.5f * s, mouthY - 4.5f * s, cx + 6.5f * s, mouthY + 5 * s,
+                    intArrayOf(blend(lipC, Color.WHITE, 0.4f), lipC, shade(lipC, 0.8f)))
+                paint.color = Color.argb(190, 255, 255, 255)
+                c.drawOval(RectF(cx - 3 * s, mouthY + 1.2f * s, cx + 0.5f * s, mouthY + 3.2f * s), paint)
+            }
         }
+        // Lumière de studio : reflet latéral doux
+        if (light != 4) {
+            val lc = when (light) { 1 -> Color.rgb(255, 220, 170); 2 -> Color.rgb(170, 220, 255); 3 -> Color.rgb(255, 170, 220); else -> Color.WHITE }
+            paint.color = Color.argb(if (light == 0) 22 else 38, Color.red(lc), Color.green(lc), Color.blue(lc))
+            c.drawOval(RectF(cx - 52 * s, y - 78 * s, cx + 6 * s, y + 96 * s), paint)
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.2f * s
+            paint.color = Color.argb(120, Color.red(lc), Color.green(lc), Color.blue(lc))
+            c.drawArc(RectF(cx - faceW * s - 3 * s, headCy - (faceH + 6) * s, cx + faceW * s + 3 * s, headCy + faceH * s), 150f, 95f, false, paint)
+            paint.style = Paint.Style.FILL
+        }
+        paint.shader = null
     }
 
     private fun burst(x: Float, y: Float, color: Int) {
@@ -1044,8 +1822,8 @@ class GameView(ctx: Context) : View(ctx) {
         // scène
         paint.color = Color.argb(90, 255, 255, 255)
         c.drawOval(RectF(w * 0.08f, h * 0.52f, w * 0.92f, h * 0.66f), paint)
-        drawIdol(c, w * 0.24f, h * 0.40f, u() * 0.85f, 4, 1, 1, 1, (now / 420 % 4).toInt(), -bounce)
-        drawIdol(c, w * 0.76f, h * 0.40f, u() * 0.85f, 3, 3, 3, 2, ((now / 420 + 2) % 4).toInt(), bounce)
+        drawIdol(c, w * 0.24f, h * 0.40f, u() * 0.85f, 4, 1, 1, 1, (now / 420 % 4).toInt(), -bounce, 0, 2, 0, 1, 0, 10)
+        drawIdol(c, w * 0.76f, h * 0.40f, u() * 0.85f, 3, 3, 3, 2, ((now / 420 + 2) % 4).toInt(), bounce, 0, 3, 1, 1, 0, 11)
         drawIdol(c, w * 0.50f, h * 0.38f, u() * 1.15f, if (created) hairColor else 2, if (created) hairStyle else 0, if (created) outfitIdx else 0, if (created) skin else 0, (now / 420 % 4).toInt(), bounce, eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         textFit(c, "K-POP IDOL", w / 2, h * 0.13f, w - 30 * u(), 54 * u(), Color.WHITE)
         textFit(c, "★ Starlight Début ★", w / 2, h * 0.13f + 38 * u(), w - 40 * u(), 24 * u(), Color.rgb(255, 217, 61))
@@ -1058,51 +1836,306 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "🎮 v2.2 MINI-JEUX CONNECTÉS · défi, copines, stats · sans pub", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "✨ v3.0 STUDIO IDOL DÉTAILLÉ · visage, cheveux, style, studio · sans pub", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
         val w = width.toFloat()
-        rr(c, 20 * u(), y, w - 40 * u(), 52 * u(), 16 * u(), Color.argb(150, 255, 255, 255))
-        paint.typeface = Typeface.DEFAULT_BOLD; paint.textSize = 16 * u()
-        var labelSize = 16 * u()
-        while (paint.measureText(label) > w - 250 * u() && labelSize > 10 * u()) { labelSize -= 1f; paint.textSize = labelSize }
-        text(c, label, 34 * u(), y + 33 * u(), labelSize, Color.rgb(110, 50, 130), true)
-        btn(c, id + "-", w - 196 * u(), y + 6 * u(), 40 * u(), 40 * u(), "‹", Color.rgb(255, 126, 182))
-        textFit(c, value, w - 106 * u(), y + 34 * u(), 92 * u(), 16 * u(), Color.rgb(70, 30, 100))
-        btn(c, id + "+", w - 56 * u(), y + 6 * u(), 40 * u(), 40 * u(), "›", Color.rgb(255, 126, 182))
+        rr(c, 16 * u(), y, w - 32 * u(), 44 * u(), 15 * u(), Color.argb(168, 255, 255, 255))
+        paint.typeface = Typeface.DEFAULT_BOLD; paint.textSize = 15 * u()
+        var labelSize = 15 * u()
+        while (paint.measureText(label) > w - 238 * u() && labelSize > 10 * u()) { labelSize -= 1f; paint.textSize = labelSize }
+        text(c, label, 28 * u(), y + 28 * u(), labelSize, Color.rgb(110, 50, 130), true)
+        btn(c, id + "-", w - 188 * u(), y + 5 * u(), 36 * u(), 34 * u(), "‹", Color.rgb(255, 126, 182))
+        textFit(c, value, w - 102 * u(), y + 29 * u(), 92 * u(), 15 * u(), Color.rgb(70, 30, 100))
+        btn(c, id + "+", w - 52 * u(), y + 5 * u(), 36 * u(), 34 * u(), "›", Color.rgb(255, 126, 182))
+    }
+
+    private fun allowedOutfit(desired: Int): Int =
+        if (desired in ownedOutfits) desired else ownedOutfits.minOrNull() ?: 0
+
+    private fun applyPreset(idx: Int) {
+        presetIdx = idx.coerceIn(0, 7)
+        when (presetIdx) {
+            0 -> { // Bonbon star
+                hairColor = 2; hairStyle = 0; hairLength = 2; hairTexture = 1; fringeStyle = 0; hairAccessory = 1; hairShine = 2
+                skin = 0; faceShape = 1; skinFinish = 1; eyeStyle = 0; eyeColor = 5; browStyle = 0; lashStyle = 2; linerStyle = 1
+                shadowStyle = 1; blushStyle = 0; lipColor = 0; mouthStyle = 4; faceMark = 3; noseStyle = 0
+                outfitIdx = allowedOutfit(0); topStyle = 0; bottomStyle = 1; shoeStyle = 0; jewelryStyle = 4; micStyle = 1; bagStyle = 1
+                expression = 0; auraStyle = 1; studioBg = 0; studioLight = 3
+            }
+            1 -> { // Néon douce
+                hairColor = 9; hairStyle = 4; hairLength = 2; hairTexture = 0; fringeStyle = 2; hairAccessory = 3; hairShine = 3
+                skin = 1; faceShape = 3; skinFinish = 1; eyeStyle = 5; eyeColor = 2; browStyle = 2; lashStyle = 3; linerStyle = 2
+                shadowStyle = 4; blushStyle = 4; lipColor = 3; mouthStyle = 1; faceMark = 0; noseStyle = 1
+                outfitIdx = allowedOutfit(1); topStyle = 2; bottomStyle = 2; shoeStyle = 3; jewelryStyle = 5; micStyle = 2; bagStyle = 2
+                expression = 2; auraStyle = 3; studioBg = 1; studioLight = 2
+            }
+            2 -> { // Cristal rêveuse
+                hairColor = 11; hairStyle = 6; hairLength = 3; hairTexture = 1; fringeStyle = 1; hairAccessory = 4; hairShine = 3
+                skin = 5; faceShape = 0; skinFinish = 3; eyeStyle = 6; eyeColor = 9; browStyle = 3; lashStyle = 2; linerStyle = 4
+                shadowStyle = 3; blushStyle = 2; lipColor = 7; mouthStyle = 0; faceMark = 5; noseStyle = 0
+                outfitIdx = allowedOutfit(1); topStyle = 3; bottomStyle = 4; shoeStyle = 2; jewelryStyle = 4; micStyle = 0; bagStyle = 4
+                expression = 0; auraStyle = 4; studioBg = 4; studioLight = 0
+            }
+            3 -> { // Soleil rétro
+                hairColor = 7; hairStyle = 2; hairLength = 1; hairTexture = 1; fringeStyle = 0; hairAccessory = 6; hairShine = 2
+                skin = 2; faceShape = 2; skinFinish = 2; eyeStyle = 0; eyeColor = 7; browStyle = 1; lashStyle = 1; linerStyle = 0
+                shadowStyle = 6; blushStyle = 5; lipColor = 2; mouthStyle = 2; faceMark = 1; noseStyle = 2
+                outfitIdx = allowedOutfit(0); topStyle = 1; bottomStyle = 5; shoeStyle = 2; jewelryStyle = 1; micStyle = 3; bagStyle = 3
+                expression = 1; auraStyle = 2; studioBg = 3; studioLight = 1
+            }
+            4 -> { // Lavande douce
+                hairColor = 3; hairStyle = 3; hairLength = 1; hairTexture = 0; fringeStyle = 3; hairAccessory = 5; hairShine = 2
+                skin = 0; faceShape = 0; skinFinish = 0; eyeStyle = 4; eyeColor = 3; browStyle = 4; lashStyle = 2; linerStyle = 3
+                shadowStyle = 3; blushStyle = 1; lipColor = 5; mouthStyle = 5; faceMark = 2; noseStyle = 3
+                outfitIdx = allowedOutfit(1); topStyle = 4; bottomStyle = 3; shoeStyle = 0; jewelryStyle = 2; micStyle = 0; bagStyle = 4
+                expression = 0; auraStyle = 4; studioBg = 0; studioLight = 0
+            }
+            5 -> { // Menthe pop
+                hairColor = 6; hairStyle = 1; hairLength = 2; hairTexture = 2; fringeStyle = 4; hairAccessory = 7; hairShine = 2
+                skin = 3; faceShape = 1; skinFinish = 1; eyeStyle = 0; eyeColor = 4; browStyle = 0; lashStyle = 4; linerStyle = 1
+                shadowStyle = 5; blushStyle = 6; lipColor = 4; mouthStyle = 2; faceMark = 4; noseStyle = 0
+                outfitIdx = allowedOutfit(0); topStyle = 5; bottomStyle = 0; shoeStyle = 0; jewelryStyle = 3; micStyle = 4; bagStyle = 1
+                expression = 5; auraStyle = 3; studioBg = 6; studioLight = 3
+            }
+            6 -> { // Nuit dorée
+                hairColor = 0; hairStyle = 0; hairLength = 3; hairTexture = 0; fringeStyle = 1; hairAccessory = 2; hairShine = 3
+                skin = 4; faceShape = 3; skinFinish = 1; eyeStyle = 5; eyeColor = 7; browStyle = 2; lashStyle = 3; linerStyle = 2
+                shadowStyle = 6; blushStyle = 4; lipColor = 6; mouthStyle = 4; faceMark = 3; noseStyle = 1
+                outfitIdx = allowedOutfit(1); topStyle = 2; bottomStyle = 4; shoeStyle = 5; jewelryStyle = 5; micStyle = 3; bagStyle = 0
+                expression = 2; auraStyle = 2; studioBg = 4; studioLight = 1
+            }
+            else -> { // Arc-en-ciel
+                hairColor = 8; hairStyle = 5; hairLength = 2; hairTexture = 1; fringeStyle = 4; hairAccessory = 3; hairShine = 3
+                skin = 6; faceShape = 2; skinFinish = 3; eyeStyle = 6; eyeColor = 8; browStyle = 0; lashStyle = 3; linerStyle = 3
+                shadowStyle = 7; blushStyle = 2; lipColor = 0; mouthStyle = 2; faceMark = 6; noseStyle = 2
+                outfitIdx = allowedOutfit(0); topStyle = 5; bottomStyle = 1; shoeStyle = 3; jewelryStyle = 5; micStyle = 1; bagStyle = 2
+                expression = 0; auraStyle = 1; studioBg = 6; studioLight = 3
+            }
+        }
+        Sfx.sparkle()
+    }
+
+    private fun randomizeLook() {
+        presetIdx = 8
+        hairColor = Random.nextInt(HAIR_COLORS.size); hairStyle = Random.nextInt(HAIR_STYLES.size)
+        hairLength = Random.nextInt(HAIR_LENGTHS.size); hairTexture = Random.nextInt(HAIR_TEXTURES.size)
+        fringeStyle = Random.nextInt(FRINGES.size); hairAccessory = Random.nextInt(HAIR_ACCESSORIES.size)
+        hairShine = Random.nextInt(HAIR_SHINES.size)
+        skin = Random.nextInt(SKINS.size); faceShape = Random.nextInt(FACE_SHAPES.size)
+        skinFinish = Random.nextInt(SKIN_FINISH.size); eyeStyle = Random.nextInt(EYE_STYLES.size)
+        eyeColor = Random.nextInt(EYE_COLORS.size); browStyle = Random.nextInt(BROW_STYLES.size)
+        lashStyle = Random.nextInt(LASH_STYLES.size); linerStyle = Random.nextInt(LINER_STYLES.size)
+        shadowStyle = Random.nextInt(SHADOW_NAMES.size); blushStyle = Random.nextInt(BLUSH_STYLES.size)
+        lipColor = Random.nextInt(LIP_NAMES.size); mouthStyle = Random.nextInt(MOUTH_STYLES.size)
+        faceMark = Random.nextInt(FACE_MARKS.size); noseStyle = Random.nextInt(NOSE_STYLES.size)
+        outfitIdx = allowedOutfit(ownedOutfits.randomOrNull() ?: 0)
+        topStyle = Random.nextInt(TOP_STYLES.size); bottomStyle = Random.nextInt(BOTTOM_STYLES.size)
+        shoeStyle = Random.nextInt(SHOE_STYLES.size); jewelryStyle = Random.nextInt(JEWELRY_STYLES.size)
+        micStyle = Random.nextInt(MIC_NAMES.size); bagStyle = Random.nextInt(BAG_STYLES.size)
+        expression = Random.nextInt(EXPRESSIONS.size); auraStyle = Random.nextInt(AURA_STYLES.size)
+        studioBg = Random.nextInt(STUDIO_BGS.size); studioLight = Random.nextInt(STUDIO_LIGHTS.size)
+        Sfx.sparkle()
+    }
+
+    private fun resetLook() {
+        presetIdx = 8
+        hairColor = 2; hairStyle = 0; hairLength = 1; hairTexture = 0; fringeStyle = 0; hairAccessory = 1; hairShine = 2
+        skin = 0; faceShape = 0; skinFinish = 0; eyeStyle = 0; eyeColor = 0; browStyle = 0
+        lashStyle = 2; linerStyle = 1; shadowStyle = 1; blushStyle = 0; lipColor = 0
+        mouthStyle = 0; faceMark = 0; noseStyle = 0
+        outfitIdx = allowedOutfit(0); topStyle = 0; bottomStyle = 0; shoeStyle = 0
+        jewelryStyle = 1; micStyle = 0; bagStyle = 0; expression = 0; poseStyle = 0; auraStyle = 0
+        studioBg = 0; studioLight = 0; studioCamera = 0; studioFrame = 0; studioMood = 0; studioParticles = 0
+        Sfx.sparkle()
     }
 
     private fun drawCreate(c: Canvas) {
         val w = width.toFloat()
-        background(c, Color.rgb(255, 183, 213), Color.rgb(179, 136, 255))
-        header(c, if (createTab == 1) "Design du visage 💄" else "Crée ton idol ✨", true)
+        // Fond du studio choisi
+        val bgPair = when (studioBg) {
+            1 -> Pair(Color.rgb(35, 18, 80), Color.rgb(120, 35, 130))
+            2 -> Pair(Color.rgb(250, 248, 252), Color.rgb(225, 215, 240))
+            3 -> Pair(Color.rgb(190, 240, 205), Color.rgb(255, 225, 190))
+            4 -> Pair(Color.rgb(25, 25, 75), Color.rgb(90, 60, 150))
+            5 -> Pair(Color.rgb(45, 30, 95), Color.rgb(180, 60, 140))
+            6 -> Pair(Color.rgb(255, 190, 215), Color.rgb(170, 220, 255))
+            else -> Pair(Color.rgb(255, 183, 213), Color.rgb(179, 136, 255))
+        }
+        background(c, bgPair.first, bgPair.second)
+        val titles = listOf("Crée ton idol ✨", "Visage détaillé 🙂", "Maquillage 💄", "Cheveux 💇", "Style de scène 👗", "Studio photo 🎬")
+        header(c, titles[createTab.coerceIn(0, 5)], true)
         val now = SystemClock.elapsedRealtime()
-        paint.color = Color.argb(110, 255, 255, 255)
-        c.drawOval(RectF(w * 0.22f, 218 * u(), w * 0.78f, 276 * u()), paint)
-        val idolScale = if (createTab == 1) u() * 1.12f else u() * 0.92f
-        drawIdol(c, w / 2, 146 * u(), idolScale, hairColor, hairStyle, outfitIdx, skin, (now / 450 % 4).toInt(), (sin(now / 300.0) * 5 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
-        // onglets Idol / Visage
-        btn(c, "tab0", 20 * u(), 282 * u(), (w - 48 * u()) / 2, 46 * u(), "👗 Idol", if (createTab == 0) Color.rgb(255, 105, 160) else Color.argb(160, 255, 255, 255), if (createTab == 0) Color.WHITE else Color.rgb(110, 40, 120))
-        btn(c, "tab1", 28 * u() + (w - 48 * u()) / 2, 282 * u(), (w - 48 * u()) / 2, 46 * u(), "💄 Visage", if (createTab == 1) Color.rgb(255, 105, 160) else Color.argb(160, 255, 255, 255), if (createTab == 1) Color.WHITE else Color.rgb(110, 40, 120))
-        var y = 340 * u()
-        if (createTab == 0) {
-            optionRow(c, "name", "Nom de scène", STAGE_NAMES[nameIdx], y); y += 56 * u()
-            optionRow(c, "group", "Groupe", GROUP_NAMES[groupIdx], y); y += 56 * u()
-            optionRow(c, "concept", "Concept", CONCEPTS[conceptIdx], y); y += 56 * u()
-            optionRow(c, "hairc", "Cheveux", HAIR_NAMES[hairColor], y); y += 56 * u()
-            optionRow(c, "hairstyle", "Coiffure", HAIR_STYLES[hairStyle], y); y += 56 * u()
-            optionRow(c, "outfit", "Tenue", OUTFITS[outfitIdx].name, y); y += 62 * u()
-        } else {
-            optionRow(c, "skin", "Peau", "Teinte ${skin + 1}", y); y += 56 * u()
-            optionRow(c, "eyes", "Yeux", EYE_STYLES[eyeStyle], y); y += 56 * u()
-            optionRow(c, "eyec", "Couleur des yeux", EYE_COLOR_NAMES[eyeColor], y); y += 56 * u()
-            optionRow(c, "blush", "Blush", BLUSH_STYLES[blushStyle], y); y += 56 * u()
-            optionRow(c, "mouth", "Bouche", MOUTH_STYLES[mouthStyle], y); y += 56 * u()
-            optionRow(c, "mark", "Marque", FACE_MARKS[faceMark], y); y += 62 * u()
+        // Panneau d'aperçu du studio
+        val panel = RectF(16 * u(), 66 * u(), w - 16 * u(), 262 * u())
+        gradRect(c, panel, 26 * u(), intArrayOf(Color.argb(215, 255, 255, 255), Color.argb(150, 255, 235, 248), Color.argb(185, 225, 205, 255)))
+        c.save(); c.clipRect(panel)
+        // décor selon le fond
+        when (studioBg) {
+            1, 5 -> { // néon : cercles et faisceaux
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 3 * u()
+                paint.color = Color.argb(150, 255, 120, 200)
+                c.drawCircle(w / 2, 170 * u(), 92 * u(), paint)
+                paint.color = Color.argb(130, 120, 220, 255)
+                c.drawCircle(w / 2, 170 * u(), 112 * u(), paint)
+                paint.style = Paint.Style.FILL
+                paint.color = Color.argb(42, 255, 255, 255)
+                val beam = Path(); beam.moveTo(40 * u(), 66 * u()); beam.lineTo(110 * u(), 66 * u()); beam.lineTo(w / 2, 262 * u()); beam.close(); c.drawPath(beam, paint)
+                val beam2 = Path(); beam2.moveTo(w - 110 * u(), 66 * u()); beam2.lineTo(w - 40 * u(), 66 * u()); beam2.lineTo(w / 2, 262 * u()); beam2.close(); c.drawPath(beam2, paint)
+            }
+            3 -> { // jardin pastel
+                paint.color = Color.argb(120, 255, 255, 255)
+                c.drawCircle(70 * u(), 105 * u(), 34 * u(), paint); c.drawCircle(w - 70 * u(), 95 * u(), 28 * u(), paint)
+                for (i in 0 until 10) {
+                    val fx = (36 + i * 36) * u(); val fy = 252 * u() + (i % 3) * 7 * u()
+                    paint.color = if (i % 2 == 0) Color.rgb(255, 150, 200) else Color.rgb(255, 210, 90)
+                    c.drawCircle(fx, fy, 6 * u(), paint)
+                    paint.color = Color.WHITE; c.drawCircle(fx, fy, 2.5f * u(), paint)
+                }
+            }
+            4 -> { // nuit étoilée
+                paint.color = Color.argb(230, 255, 240, 190)
+                c.drawCircle(w - 72 * u(), 104 * u(), 24 * u(), paint)
+                paint.color = Color.argb(200, 90, 70, 160)
+                c.drawCircle(w - 84 * u(), 96 * u(), 21 * u(), paint)
+                for (i in 0 until 16) star(c, (34 + (i * 53) % 330) * u(), (82 + (i * 37) % 150) * u(), 3.5f * u(), Color.argb(210, 255, 255, 255))
+            }
+            6 -> { // arc-en-ciel
+                val cols = intArrayOf(Color.rgb(255, 140, 170), Color.rgb(255, 200, 110), Color.rgb(255, 240, 140),
+                    Color.rgb(150, 235, 180), Color.rgb(140, 210, 255), Color.rgb(200, 170, 255))
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 13 * u()
+                for (i in cols.indices) {
+                    paint.color = Color.argb(150, Color.red(cols[i]), Color.green(cols[i]), Color.blue(cols[i]))
+                    c.drawArc(RectF(w / 2 - (128 - i * 13) * u(), 66 * u(), w / 2 + (128 - i * 13) * u(), 300 * u()), 180f, 180f, false, paint)
+                }
+                paint.style = Paint.Style.FILL
+            }
+            2 -> { // studio blanc : fond cyclo
+                paint.color = Color.argb(90, 210, 200, 230)
+                c.drawOval(RectF(30 * u(), 228 * u(), w - 30 * u(), 286 * u()), paint)
+            }
+            else -> {
+                paint.color = Color.argb(80, 255, 255, 255)
+                c.drawCircle(74 * u(), 112 * u(), 42 * u(), paint); c.drawCircle(w - 74 * u(), 112 * u(), 42 * u(), paint)
+            }
+        }
+        // ambiance + particules
+        if (studioMood == 1 || studioMood == 3) {
+            for (i in 0 until 7) {
+                val fx = (44 + i * 52) * u()
+                paint.color = if (i % 2 == 0) Color.argb(170, 255, 150, 200) else Color.argb(170, 150, 220, 255)
+                c.drawCircle(fx, 82 * u() + (i % 2) * 10 * u(), 5 * u(), paint)
+            }
+        }
+        val particleCount = when (studioParticles) { 1 -> 22; 4 -> 0; else -> 10 }
+        for (i in 0 until particleCount) {
+            val px = (34 + (i * 67 + (now / 28).toInt()) % 332) * u()
+            val py = (82 + (i * 43) % 176) * u()
+            when (studioParticles) {
+                2 -> heart(c, px, py, 5 * u(), Color.argb(150, 255, 120, 180))
+                3 -> star(c, px, py, 5 * u(), Color.argb(170, 255, 215, 90))
+                else -> star(c, px, py, 4 * u(), Color.argb(140, 255, 255, 255))
+            }
+        }
+        // sol
+        paint.color = Color.argb(105, 255, 255, 255)
+        c.drawOval(RectF(w * 0.24f, 222 * u(), w * 0.76f, 260 * u()), paint)
+        // caméra : plein pied, plan américain, portrait
+        val idolScale = when (studioCamera) { 1 -> u() * 1.22f; 2 -> u() * 1.72f; else -> u() * 0.94f }
+        val idolCy = when (studioCamera) { 1 -> 150 * u(); 2 -> 188 * u(); else -> 138 * u() }
+        val previewPose = when (poseStyle) {
+            2 -> 4; 3 -> 5; 4 -> 6; 5 -> 7
+            else -> (now / 450 % 4).toInt()
+        }
+        drawIdol(c, w / 2, idolCy, idolScale, hairColor, hairStyle, outfitIdx, skin, previewPose,
+            (sin(now / 300.0) * 4 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
+        c.restore()
+        // cadre photocard
+        if (studioFrame > 0) {
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = 4 * u()
+            paint.color = when (studioFrame) {
+                2 -> Color.rgb(255, 205, 70); 3 -> Color.rgb(255, 120, 180); 4 -> Color.rgb(120, 220, 255)
+                else -> Color.WHITE
+            }
+            c.drawRoundRect(panel, 26 * u(), 26 * u(), paint)
+            paint.style = Paint.Style.FILL
+            when (studioFrame) {
+                2 -> { star(c, 34 * u(), 84 * u(), 9 * u(), Color.rgb(255, 205, 70)); star(c, w - 34 * u(), 84 * u(), 9 * u(), Color.rgb(255, 205, 70)) }
+                3 -> { heart(c, 34 * u(), 84 * u(), 9 * u(), Color.rgb(255, 120, 180)); heart(c, w - 34 * u(), 84 * u(), 9 * u(), Color.rgb(255, 120, 180)) }
+                1 -> textFit(c, "${STAGE_NAMES[nameIdx]} · ${GROUP_NAMES[groupIdx]}", w / 2, 252 * u(), w - 90 * u(), 15 * u(), Color.rgb(150, 40, 110))
+                else -> { }
+            }
+        }
+        textFit(c, LOOK_PRESETS[presetIdx], 76 * u(), 92 * u(), 104 * u(), 13 * u(), Color.rgb(150, 40, 110))
+        // Onglets de création détaillée
+        val tabs = listOf("👗 Idol", "🙂 Visage", "💄 Makeup", "💇 Cheveux", "✨ Style", "🎬 Studio")
+        val tabW = (w - 32 * u() - 5 * 6 * u()) / 6
+        for (i in tabs.indices) {
+            btn(c, "tab$i", 16 * u() + i * (tabW + 6 * u()), 270 * u(), tabW, 38 * u(), tabs[i],
+                if (createTab == i) Color.rgb(255, 105, 160) else Color.argb(175, 255, 255, 255),
+                if (createTab == i) Color.WHITE else Color.rgb(110, 40, 120))
+        }
+        var y = 316 * u()
+        fun row(id: String, label: String, value: String) { optionRow(c, id, label, value, y); y += 46 * u() }
+        when (createTab) {
+            1 -> {
+                row("faceshape", "Forme du visage", FACE_SHAPES[faceShape])
+                row("skin", "Peau", "Teinte ${skin + 1}")
+                row("finish", "Finition peau", SKIN_FINISH[skinFinish])
+                row("eyes", "Yeux", EYE_STYLES[eyeStyle])
+                row("eyec", "Couleur des yeux", EYE_COLOR_NAMES[eyeColor])
+                row("nose", "Nez", NOSE_STYLES[noseStyle])
+                row("mouth", "Bouche", MOUTH_STYLES[mouthStyle])
+            }
+            2 -> {
+                row("brows", "Sourcils", BROW_STYLES[browStyle])
+                row("lashes", "Cils", LASH_STYLES[lashStyle])
+                row("liner", "Eyeliner", LINER_STYLES[linerStyle])
+                row("shadow", "Fard à paupières", SHADOW_NAMES[shadowStyle])
+                row("blush", "Blush", BLUSH_STYLES[blushStyle])
+                row("lip", "Lèvres", LIP_NAMES[lipColor])
+                row("mark", "Marque", FACE_MARKS[faceMark])
+            }
+            3 -> {
+                row("hairc", "Couleur", HAIR_NAMES[hairColor])
+                row("hairstyle", "Coiffure", HAIR_STYLES[hairStyle])
+                row("hairlen", "Longueur", HAIR_LENGTHS[hairLength])
+                row("hairtex", "Texture", HAIR_TEXTURES[hairTexture])
+                row("fringe", "Frange", FRINGES[fringeStyle])
+                row("hairacc", "Accessoire", HAIR_ACCESSORIES[hairAccessory])
+                row("hairshine", "Brillance", HAIR_SHINES[hairShine])
+            }
+            4 -> {
+                row("outfit", "Tenue", OUTFITS[outfitIdx].name)
+                row("top", "Haut", TOP_STYLES[topStyle])
+                row("bottom", "Bas", BOTTOM_STYLES[bottomStyle])
+                row("shoes", "Chaussures", SHOE_STYLES[shoeStyle])
+                row("jewel", "Bijoux", JEWELRY_STYLES[jewelryStyle])
+                row("mic", "Micro", MIC_NAMES[micStyle])
+                row("bag", "Sac", BAG_STYLES[bagStyle])
+            }
+            5 -> {
+                row("studiobg", "Fond", STUDIO_BGS[studioBg])
+                row("studiolight", "Lumière", STUDIO_LIGHTS[studioLight])
+                row("studiocam", "Caméra", STUDIO_CAMERAS[studioCamera])
+                row("studioframe", "Cadre", STUDIO_FRAMES[studioFrame])
+                row("studiomood", "Ambiance", STUDIO_MOODS[studioMood])
+                row("studiopart", "Particules", STUDIO_PARTICLES[studioParticles])
+                row("randomlook", "Look surprise", "🎲 Aléatoire")
+            }
+            else -> {
+                row("name", "Nom de scène", STAGE_NAMES[nameIdx])
+                row("group", "Groupe", GROUP_NAMES[groupIdx])
+                row("concept", "Concept", CONCEPTS[conceptIdx])
+                row("preset", "Look prêt", LOOK_PRESETS[presetIdx])
+                row("expression", "Expression", EXPRESSIONS[expression])
+                row("pose", "Pose aperçu", POSE_STYLES[poseStyle])
+                row("aura", "Aura de scène", AURA_STYLES[auraStyle])
+            }
         }
         val editing = createReturn == Screen.WARDROBE && created
-        btn(c, "start", w * 0.16f, y, w * 0.68f, 58 * u(), if (editing) "✓ VALIDER" else "🌟 COMMENCER L'AVENTURE", Color.rgb(255, 105, 160))
+        btn(c, "start", w * 0.16f, y + 2 * u(), w * 0.68f, 54 * u(), if (editing) "✓ VALIDER MON LOOK" else "🌟 COMMENCER L'AVENTURE", Color.rgb(255, 105, 160))
     }
 
     private fun statBar(c: Canvas, label: String, value: Int, x: Float, y: Float, w: Float, color: Int) {
@@ -1293,8 +2326,8 @@ class GameView(ctx: Context) : View(ctx) {
         // idol qui danse + copines
         val beatPhase = if (t > 0) abs(sin(t * s.bpm / 60.0 * PI)).toFloat() else 0f
         val pose = if (now - poseAt < 260) poseLane else (now / 380 % 4).toInt()
-        drawIdol(c, w * 0.16f, h * 0.13f, u() * 0.62f, 4, 1, 1, 1, (pose + 1) % 4, -beatPhase * 7 * u())
-        drawIdol(c, w * 0.84f, h * 0.13f, u() * 0.62f, 3, 3, 3, 2, (pose + 3) % 4, -beatPhase * 7 * u())
+        drawIdol(c, w * 0.16f, h * 0.13f, u() * 0.62f, 4, 1, 1, 1, (pose + 1) % 4, -beatPhase * 7 * u(), 0, 2, 0, 1, 0, 10)
+        drawIdol(c, w * 0.84f, h * 0.13f, u() * 0.62f, 3, 3, 3, 2, (pose + 3) % 4, -beatPhase * 7 * u(), 0, 3, 1, 1, 0, 11)
         drawIdol(c, w * 0.50f, h * 0.11f, u() * 0.85f, hairColor, hairStyle, outfitIdx, skin, pose, -beatPhase * 9 * u(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         // public lightsticks
         for (i in 0 until 14) {
@@ -1417,18 +2450,19 @@ class GameView(ctx: Context) : View(ctx) {
         // couleurs de cheveux
         text(c, "Cheveux", 20 * u(), 282 * u(), 16 * u(), Color.rgb(90, 40, 120), true)
         HAIR_COLORS.forEachIndexed { i, col ->
-            val x = 20 * u() + i * ((w - 40 * u()) / 8)
+            val slot = (w - 40 * u()) / HAIR_COLORS.size
+            val x = 20 * u() + i * slot
             paint.color = col
-            c.drawCircle(x + 18 * u(), 312 * u(), 17 * u(), paint)
+            c.drawCircle(x + slot / 2, 312 * u(), 12.5f * u(), paint)
             if (i == hairColor) {
                 paint.style = Paint.Style.STROKE; paint.strokeWidth = 3.5f * u(); paint.color = Color.WHITE
-                c.drawCircle(x + 18 * u(), 312 * u(), 20 * u(), paint)
+                c.drawCircle(x + slot / 2, 312 * u(), 15.5f * u(), paint)
                 paint.style = Paint.Style.FILL
             }
-            buttons.add(Btn("hair$i", RectF(x, 288 * u(), x + 40 * u(), 336 * u())))
+            buttons.add(Btn("hair$i", RectF(x, 288 * u(), x + slot, 336 * u())))
         }
         btn(c, "hairstyle+", 20 * u(), 344 * u(), (w - 48 * u()) / 2, 48 * u(), "Coiffure : ${HAIR_STYLES[hairStyle]}  ›", Color.rgb(179, 136, 255))
-        btn(c, "face", 28 * u() + (w - 48 * u()) / 2, 344 * u(), (w - 48 * u()) / 2, 48 * u(), "💄 Visage  ›", Color.rgb(255, 126, 182))
+        btn(c, "face", 28 * u() + (w - 48 * u()) / 2, 344 * u(), (w - 48 * u()) / 2, 48 * u(), "✨ Studio look  ›", Color.rgb(255, 126, 182))
         // tenues
         val bw = (w - 48 * u()) / 2
         OUTFITS.forEachIndexed { i, o ->
@@ -1457,7 +2491,7 @@ class GameView(ctx: Context) : View(ctx) {
         rr(c, x, y, w, h, 14 * u(), Color.WHITE)
         rr(c, x + 4 * u(), y + 4 * u(), w - 8 * u(), h - 8 * u(), 11 * u(), if (owned) Color.rgb(255, 235, 246) else Color.rgb(225, 220, 235))
         if (owned) {
-            drawIdol(c, x + w / 2, y + h * 0.30f, u() * (w / 150f), def.hair, def.style, def.outfit, def.skin, idx % 4, 0f, idx % EYE_STYLES.size, idx % EYE_COLORS.size, idx % BLUSH_STYLES.size, idx % MOUTH_STYLES.size, idx % FACE_MARKS.size)
+            drawIdol(c, x + w / 2, y + h * 0.30f, u() * (w / 150f), def.hair, def.style, def.outfit, def.skin, idx % 4, 0f, idx % EYE_STYLES.size, idx % EYE_COLORS.size, idx % BLUSH_STYLES.size, idx % MOUTH_STYLES.size, idx % FACE_MARKS.size, idx)
             textFit(c, def.member, x + w / 2, y + h - 30 * u(), w - 10 * u(), 16 * u(), Color.rgb(120, 45, 120))
             textFit(c, def.role, x + w / 2, y + h - 12 * u(), w - 10 * u(), 12 * u(), Color.rgb(150, 110, 170), false)
             star(c, x + w - 14 * u(), y + 16 * u(), 9 * u(), rarityColor(def.rarity))
@@ -2329,7 +3363,7 @@ class GameView(ctx: Context) : View(ctx) {
             val coachHair = (miniIdx * 3 + 1) % HAIR_COLORS.size
             val coachOutfit = miniIdx % OUTFITS.size
             drawIdol(c, 52*u(), ribbonY + 30*u(), u()*0.34f, coachHair, miniIdx % HAIR_STYLES.size, coachOutfit, miniIdx % SKINS.size,
-                (now / 450 % 4).toInt(), (sin(now / 300.0) * 3 * u()).toFloat())
+                (now / 450 % 4).toInt(), (sin(now / 300.0) * 3 * u()).toFloat(), 0, miniIdx % EYE_COLORS.size, 0, 1, 0, miniIdx + 3)
             wrap(c, speech, width/2f + 34*u(), ribbonY + 25*u(), width - 132*u(), 13*u(), Color.rgb(90,45,120))
             textFit(c, "+${def.stat} à gagner · touche ${def.coach} 💗", width/2f + 34*u(), ribbonY + 62*u(), width - 132*u(), 12*u(), Color.rgb(190,90,150), false)
             buttons.add(Btn("miniidol", RectF(16*u(), ribbonY, width-16*u(), ribbonY+70*u())))
@@ -2853,9 +3887,9 @@ class GameView(ctx: Context) : View(ctx) {
             id == "create" -> { outfitIdx = 0; resetOnStart = false; createTab = 0; createReturn = Screen.TITLE; screen = Screen.CREATE }
             id == "newgame" -> { resetOnStart = true; createTab = 0; createReturn = Screen.TITLE; screen = Screen.CREATE }
             id == "continue" -> screen = Screen.HUB
-            id == "tab0" -> createTab = 0
-            id == "tab1" -> createTab = 1
-            id == "face" -> { createTab = 1; createReturn = Screen.WARDROBE; screen = Screen.CREATE }
+            id.startsWith("tab") && id.removePrefix("tab").toIntOrNull() != null ->
+                createTab = id.removePrefix("tab").toInt().coerceIn(0, 5)
+            id == "face" -> { createTab = 0; createReturn = Screen.WARDROBE; screen = Screen.CREATE }
             id == "start" -> {
                 if (createReturn == Screen.WARDROBE && created) {
                     ownedOutfits.add(outfitIdx); screen = Screen.WARDROBE; Sfx.sparkle(); save()
@@ -2972,7 +4006,7 @@ class GameView(ctx: Context) : View(ctx) {
                 } else popup = "Il te faut ${OUTFITS[i].price} pièces pour « ${OUTFITS[i].name} ». Monte sur scène pour en gagner 🪙"
                 save()
             }
-            id.startsWith("hair") && id.length == 5 && id[4].isDigit() -> { hairColor = id.removePrefix("hair").toInt(); save() }
+            id.startsWith("hair") && id.removePrefix("hair").toIntOrNull() != null -> { hairColor = id.removePrefix("hair").toInt().coerceIn(0, HAIR_COLORS.size - 1); presetIdx = 8; save() }
             id == "hairstyle+" -> { hairStyle = cycle(hairStyle, 1, HAIR_STYLES.size); save() }
             id == "pull" -> {
                 if (coins < 80) { popup = "Un paquet coûte 80 pièces. Monte sur scène pour en gagner 🪙" }
@@ -3016,8 +4050,11 @@ class GameView(ctx: Context) : View(ctx) {
             id == "hairstyle-" -> hairStyle = cycle(hairStyle, -1, HAIR_STYLES.size)
             id == "skin+" -> skin = cycle(skin, 1, SKINS.size)
             id == "skin-" -> skin = cycle(skin, -1, SKINS.size)
-            id == "outfit+" -> outfitIdx = cycle(outfitIdx, 1, 2)
-            id == "outfit-" -> outfitIdx = cycle(outfitIdx, -1, 2)
+            id == "outfit+" || id == "outfit-" -> {
+                val owned = ownedOutfits.sorted().ifEmpty { listOf(0) }
+                val pos = owned.indexOf(outfitIdx).coerceAtLeast(0)
+                outfitIdx = owned[cycle(pos, if (id == "outfit+") 1 else -1, owned.size)]
+            }
             id == "eyes+" -> eyeStyle = cycle(eyeStyle, 1, EYE_STYLES.size)
             id == "eyes-" -> eyeStyle = cycle(eyeStyle, -1, EYE_STYLES.size)
             id == "eyec+" -> eyeColor = cycle(eyeColor, 1, EYE_COLORS.size)
@@ -3028,7 +4065,69 @@ class GameView(ctx: Context) : View(ctx) {
             id == "mouth-" -> mouthStyle = cycle(mouthStyle, -1, MOUTH_STYLES.size)
             id == "mark+" -> faceMark = cycle(faceMark, 1, FACE_MARKS.size)
             id == "mark-" -> faceMark = cycle(faceMark, -1, FACE_MARKS.size)
+            id == "faceshape+" -> faceShape = cycle(faceShape, 1, FACE_SHAPES.size)
+            id == "faceshape-" -> faceShape = cycle(faceShape, -1, FACE_SHAPES.size)
+            id == "finish+" -> skinFinish = cycle(skinFinish, 1, SKIN_FINISH.size)
+            id == "finish-" -> skinFinish = cycle(skinFinish, -1, SKIN_FINISH.size)
+            id == "brows+" -> browStyle = cycle(browStyle, 1, BROW_STYLES.size)
+            id == "brows-" -> browStyle = cycle(browStyle, -1, BROW_STYLES.size)
+            id == "lashes+" -> lashStyle = cycle(lashStyle, 1, LASH_STYLES.size)
+            id == "lashes-" -> lashStyle = cycle(lashStyle, -1, LASH_STYLES.size)
+            id == "liner+" -> linerStyle = cycle(linerStyle, 1, LINER_STYLES.size)
+            id == "liner-" -> linerStyle = cycle(linerStyle, -1, LINER_STYLES.size)
+            id == "shadow+" -> shadowStyle = cycle(shadowStyle, 1, SHADOW_NAMES.size)
+            id == "shadow-" -> shadowStyle = cycle(shadowStyle, -1, SHADOW_NAMES.size)
+            id == "lip+" -> lipColor = cycle(lipColor, 1, LIP_NAMES.size)
+            id == "lip-" -> lipColor = cycle(lipColor, -1, LIP_NAMES.size)
+            id == "nose+" -> noseStyle = cycle(noseStyle, 1, NOSE_STYLES.size)
+            id == "nose-" -> noseStyle = cycle(noseStyle, -1, NOSE_STYLES.size)
+            id == "hairlen+" -> hairLength = cycle(hairLength, 1, HAIR_LENGTHS.size)
+            id == "hairlen-" -> hairLength = cycle(hairLength, -1, HAIR_LENGTHS.size)
+            id == "hairtex+" -> hairTexture = cycle(hairTexture, 1, HAIR_TEXTURES.size)
+            id == "hairtex-" -> hairTexture = cycle(hairTexture, -1, HAIR_TEXTURES.size)
+            id == "fringe+" -> fringeStyle = cycle(fringeStyle, 1, FRINGES.size)
+            id == "fringe-" -> fringeStyle = cycle(fringeStyle, -1, FRINGES.size)
+            id == "hairacc+" -> hairAccessory = cycle(hairAccessory, 1, HAIR_ACCESSORIES.size)
+            id == "hairacc-" -> hairAccessory = cycle(hairAccessory, -1, HAIR_ACCESSORIES.size)
+            id == "hairshine+" -> hairShine = cycle(hairShine, 1, HAIR_SHINES.size)
+            id == "hairshine-" -> hairShine = cycle(hairShine, -1, HAIR_SHINES.size)
+            id == "expression+" -> expression = cycle(expression, 1, EXPRESSIONS.size)
+            id == "expression-" -> expression = cycle(expression, -1, EXPRESSIONS.size)
+            id == "pose+" -> poseStyle = cycle(poseStyle, 1, POSE_STYLES.size)
+            id == "pose-" -> poseStyle = cycle(poseStyle, -1, POSE_STYLES.size)
+            id == "aura+" -> auraStyle = cycle(auraStyle, 1, AURA_STYLES.size)
+            id == "aura-" -> auraStyle = cycle(auraStyle, -1, AURA_STYLES.size)
+            id == "top+" -> topStyle = cycle(topStyle, 1, TOP_STYLES.size)
+            id == "top-" -> topStyle = cycle(topStyle, -1, TOP_STYLES.size)
+            id == "bottom+" -> bottomStyle = cycle(bottomStyle, 1, BOTTOM_STYLES.size)
+            id == "bottom-" -> bottomStyle = cycle(bottomStyle, -1, BOTTOM_STYLES.size)
+            id == "shoes+" -> shoeStyle = cycle(shoeStyle, 1, SHOE_STYLES.size)
+            id == "shoes-" -> shoeStyle = cycle(shoeStyle, -1, SHOE_STYLES.size)
+            id == "jewel+" -> jewelryStyle = cycle(jewelryStyle, 1, JEWELRY_STYLES.size)
+            id == "jewel-" -> jewelryStyle = cycle(jewelryStyle, -1, JEWELRY_STYLES.size)
+            id == "mic+" -> micStyle = cycle(micStyle, 1, MIC_NAMES.size)
+            id == "mic-" -> micStyle = cycle(micStyle, -1, MIC_NAMES.size)
+            id == "bag+" -> bagStyle = cycle(bagStyle, 1, BAG_STYLES.size)
+            id == "bag-" -> bagStyle = cycle(bagStyle, -1, BAG_STYLES.size)
+            id == "studiobg+" -> studioBg = cycle(studioBg, 1, STUDIO_BGS.size)
+            id == "studiobg-" -> studioBg = cycle(studioBg, -1, STUDIO_BGS.size)
+            id == "studiolight+" -> studioLight = cycle(studioLight, 1, STUDIO_LIGHTS.size)
+            id == "studiolight-" -> studioLight = cycle(studioLight, -1, STUDIO_LIGHTS.size)
+            id == "studiocam+" -> studioCamera = cycle(studioCamera, 1, STUDIO_CAMERAS.size)
+            id == "studiocam-" -> studioCamera = cycle(studioCamera, -1, STUDIO_CAMERAS.size)
+            id == "studioframe+" -> studioFrame = cycle(studioFrame, 1, STUDIO_FRAMES.size)
+            id == "studioframe-" -> studioFrame = cycle(studioFrame, -1, STUDIO_FRAMES.size)
+            id == "studiomood+" -> studioMood = cycle(studioMood, 1, STUDIO_MOODS.size)
+            id == "studiomood-" -> studioMood = cycle(studioMood, -1, STUDIO_MOODS.size)
+            id == "studiopart+" -> studioParticles = cycle(studioParticles, 1, STUDIO_PARTICLES.size)
+            id == "studiopart-" -> studioParticles = cycle(studioParticles, -1, STUDIO_PARTICLES.size)
+            id == "preset+" -> applyPreset(if (presetIdx >= 8) 0 else cycle(presetIdx, 1, 8))
+            id == "preset-" -> applyPreset(if (presetIdx >= 8) 7 else cycle(presetIdx, -1, 8))
+            id == "randomlook+" || id == "randomlook-" -> randomizeLook()
         }
+        if (screen == Screen.CREATE && (id.endsWith("+") || id.endsWith("-")) &&
+            !id.startsWith("preset") && !id.startsWith("name") && !id.startsWith("group") &&
+            !id.startsWith("concept") && !id.startsWith("studio") && !id.startsWith("randomlook")) presetIdx = 8
         if (screen == Screen.CREATE && created) save()
     }
 
