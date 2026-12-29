@@ -1905,7 +1905,7 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "🧊 v3.2 IDOLS 3D · tourne ton idol au doigt dans le studio · sans pub", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "🧊 v3.2.1 IDOLS 3D · tourne ton idol au doigt dans le studio · sans pub", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {

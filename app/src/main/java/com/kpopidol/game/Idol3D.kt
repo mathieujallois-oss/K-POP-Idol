@@ -137,7 +137,7 @@ class Idol3DRenderer {
     ) {
         fun ring(y: Float, rx: Float, rz: Float, i: Int): V3 {
             val t = 2 * PI * i / seg
-            val wave = if (pleats) 1f + 0.07f * sin(t * seg / 2) else 1f
+            val wave = if (pleats) 1f + 0.07f * sin(t * seg / 2).toFloat() else 1f
             return V3(cx + (sin(t) * rx * wave).toFloat(), y, cz + (cos(t) * rz * wave).toFloat())
         }
         for (i in 0 until seg) {
