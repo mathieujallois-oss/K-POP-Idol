@@ -62,8 +62,8 @@ object Songs {
             intArrayOf(
                 74,0,77,81, 84,81,77,74, 70,74,77,74, 81,77,74,70,
                 72,77,81,84, 81,77,74,72, 74,0,81,79, 77,74,72,0,
-                86,84,81,77, 81,84,86,84, 82,81,77,74, 77,81,82,81,
-                84,81,77,81, 86,84,81,77, 79,77,74,72, 74,0,0,0
+                86,86,0,86, 84,0,81,84, 82,82,0,82, 81,0,77,81,
+                86,86,0,86, 88,86,84,81, 79,77,74,72, 74,0,0,0
             ),
             intArrayOf(38,46,41,48, 38,46,41,48, 38,46,41,48, 38,46,41,48, 38,46,41,48, 38,46,41,48),
             Color.rgb(255,126,182),
@@ -74,8 +74,8 @@ object Songs {
             intArrayOf(
                 69,69,0,72, 74,72,69,0, 65,69,72,69, 76,72,69,65,
                 67,72,76,79, 76,72,67,64, 69,0,76,74, 72,69,0,0,
-                81,79,76,79, 81,0,79,76, 77,76,72,76, 79,76,72,69,
-                79,76,72,76, 83,79,76,74, 76,74,72,69, 69,0,0,0
+                81,81,0,81, 79,0,76,79, 77,77,0,77, 76,0,72,76,
+                81,81,0,81, 83,81,79,76, 74,72,69,0, 69,0,0,0
             ),
             intArrayOf(45,41,48,43, 45,41,48,43, 45,41,48,43, 45,41,48,43, 45,41,48,43, 45,41,48,43, 45,41,48,43),
             Color.rgb(126,200,255),
@@ -86,8 +86,8 @@ object Songs {
             intArrayOf(
                 76,0,79,83, 86,83,79,76, 72,76,79,76, 83,79,76,72,
                 74,79,83,86, 83,79,74,71, 74,76,79,83, 86,0,83,0,
-                88,86,83,86, 88,91,88,86, 84,83,79,83, 86,83,79,76,
-                86,83,79,83, 90,86,83,79, 83,79,76,74, 76,0,0,0
+                88,88,0,88, 86,0,83,86, 84,84,0,84, 83,0,79,83,
+                88,88,0,88, 91,88,86,83, 81,79,76,0, 76,0,0,0
             ),
             intArrayOf(40,48,43,50, 40,48,43,50, 40,48,43,50, 40,48,43,50, 40,48,43,50, 40,48,43,50, 40,48,43,50, 40,48),
             Color.rgb(179,136,255),
@@ -98,8 +98,8 @@ object Songs {
             intArrayOf(
                 78,81,85,81, 88,85,81,78, 74,78,81,78, 85,81,78,74,
                 76,81,85,88, 85,81,76,73, 76,78,81,85, 88,0,85,0,
-                90,88,85,88, 90,93,90,88, 86,85,81,85, 88,85,81,78,
-                88,85,81,85, 92,88,85,81, 85,81,78,76, 78,0,0,0
+                90,90,0,90, 88,0,85,88, 86,86,0,86, 85,0,81,85,
+                90,90,0,90, 93,90,88,85, 83,81,78,0, 78,0,0,0
             ),
             intArrayOf(42,50,45,40, 42,50,45,40, 42,50,45,40, 42,50,45,40, 42,50,45,40, 42,50,45,40, 42,50,45,40, 42,50,45,40),
             Color.rgb(255,193,7),
@@ -161,7 +161,7 @@ class MusicEngine {
     private var thread: Thread? = null
     private var track: AudioTrack? = null
 
-    fun start(song: Song, startAtMs: Long, loop: Boolean) {
+    fun start(song: Song, startAtMs: Long, loop: Boolean, startOffsetSec: Double = 0.0) {
         stop()
         playing = true
         thread = Thread {
@@ -182,7 +182,7 @@ class MusicEngine {
                 val wait = startAtMs - SystemClock.elapsedRealtime()
                 if (wait > 0) Thread.sleep(wait)
                 val durationSec = song.bars * 4.0 * 60.0 / song.bpm
-                var sample = 0L
+                var sample = (startOffsetSec * sr).toLong()
                 val buf = ShortArray(2048)
                 while (playing) {
                     for (i in buf.indices) {
@@ -224,8 +224,8 @@ class MusicEngine {
         val f = freq(midi)
         val vibrato = 0.018 * sin(2 * PI * 5.4 * t)
         val ph = 2 * PI * f * t + vibrato
-        return (sin(ph) * 0.72 + sin(ph * 2) * 0.20 * brightness +
-            sin(ph * 3) * 0.08 * brightness) * env
+        return (sin(ph) * 0.62 + pulse(f * t, 0.36) * 0.20 * brightness +
+            sin(ph * 2) * 0.18 * brightness + sin(ph * 3) * 0.07 * brightness) * env
     }
 
     private fun sampleAt(t: Double, song: Song): Double {
@@ -247,8 +247,8 @@ class MusicEngine {
         val build = barInLoop == 2 || barInLoop == 3
         val intensity = when {
             chorus -> 1.0
-            build -> 0.78
-            else -> 0.58
+            build -> 0.90
+            else -> 0.76
         }
         // Pompage EDM léger après chaque grosse caisse.
         val duck = 1.0 - 0.28 * (1.0 - beatT) * (1.0 - beatT)
@@ -259,10 +259,10 @@ class MusicEngine {
         val note = song.melody[step % song.melody.size]
         if (note > 0) {
             val env = min(1.0, stepT * 10.0) * (1.0 - stepT * 0.38)
-            v += voice(t, note, env, if (chorus) 1.0 else 0.72) * 0.30
+            v += voice(t, note, env, if (chorus) 1.0 else 0.85) * 0.36
             if (chorus) {
-                v += voice(t, note + 7, env, 0.62) * 0.10
-                v += voice(t, note + 12, env, 0.45) * 0.05
+                v += voice(t, note + 7, env, 0.75) * 0.15
+                v += voice(t, note + 12, env, 0.55) * 0.08
             } else if (build) {
                 v += voice(t, note + 7, env, 0.5) * 0.07
             }
@@ -274,6 +274,15 @@ class MusicEngine {
             val env = min(1.0, stepT * 12.0) * (1.0 - stepT)
             v += voice(t, root + 24, env, 0.85) * 0.10
             v += voice(t, root + 31, env, 0.6) * 0.05
+        }
+
+        // Cris de groupe synthétiques « hey ! » sur les temps 2 et 4 du refrain :
+        // aucun mot repris, juste une voyelle courte en chœur, très identifiable.
+        if (chorus && beatIndex % 2 == 1 && beatT < 0.22) {
+            val env = min(1.0, beatT * 30.0) * (1.0 - beatT / 0.22)
+            v += voice(t, root + 24, env, 1.0) * 0.16
+            v += voice(t, root + 31, env, 0.8) * 0.11
+            v += noise(t, 14521.0) * 0.07 * env
         }
 
         // Basse EDM syncopée : sub sinusoïdal + dent de scie feutrée.
@@ -292,6 +301,8 @@ class MusicEngine {
             v += sin(2 * PI * cycles) * 0.24 * env
             v += saw(cycles) * 0.040 * env
             v += saw(cycles * 2.0) * 0.018 * env
+            v += sin(2 * PI * cycles * 2.0) * 0.11 * env
+            v += saw(cycles * 2.0) * 0.035 * env
         }
 
         // Accords pop-rock en stabs, surtout au refrain : fondamentale,
@@ -299,10 +310,10 @@ class MusicEngine {
         val stab = beatT < 0.34 && (beatIndex % 2 == 0 || chorus)
         if (stab) {
             val env = min(1.0, beatT * 24.0) * (1.0 - beatT / 0.34) * intensity * duck
-            v += saw(freq(root + 12) * t) * 0.045 * env
-            v += saw(freq(root + 12 + third) * t) * 0.036 * env
-            v += saw(freq(root + 19) * t) * 0.042 * env
-            v += pulse(freq(root + 24) * t, 0.32) * 0.018 * env
+            v += saw(freq(root + 12) * t) * 0.090 * env
+            v += saw(freq(root + 12 + third) * t) * 0.072 * env
+            v += saw(freq(root + 19) * t) * 0.084 * env
+            v += pulse(freq(root + 24) * t, 0.32) * 0.036 * env
         }
 
         // Arpège scintillant en doubles-croches pendant la montée et le refrain.
@@ -313,7 +324,7 @@ class MusicEngine {
                 2 -> root + 31
                 else -> root + 36
             }
-            val env = min(1.0, sixteenthT * 16.0) * (1.0 - sixteenthT) * (if (chorus) 0.048 else 0.035) * duck
+            val env = min(1.0, sixteenthT * 16.0) * (1.0 - sixteenthT) * (if (chorus) 0.072 else 0.052) * duck
             v += sin(2 * PI * freq(arpNote) * t) * env
             v += sin(2 * PI * freq(arpNote + 12) * t) * env * 0.35
         }
@@ -323,17 +334,17 @@ class MusicEngine {
         if (kick && beatT < 0.20) {
             val p = beatT / 0.20
             val kickCycles = (132.0 * beatT - 180.0 * beatT * beatT) * 60.0 / song.bpm
-            v += sin(2 * PI * kickCycles) * 0.34 * (1.0 - p)
+            v += sin(2 * PI * kickCycles) * 0.44 * (1.0 - p)
         }
         if (beatIndex % 2 == 1 && beatT < 0.16) {
             val p = beatT / 0.16
-            v += noise(t, 17123.0) * 0.15 * (1.0 - p)
+            v += noise(t, 17123.0) * 0.24 * (1.0 - p)
             v += sin(2 * PI * 196.0 * t) * 0.055 * (1.0 - p)
         }
         // Charleston en doubles-croches, accent sur les contretemps.
         if (sixteenthT < 0.10) {
             val accent = if (sixteenth % 2 == 1) 1.0 else 0.48
-            v += noise(t, 28931.0) * 0.055 * accent * intensity * (1.0 - sixteenthT / 0.10)
+            v += noise(t, 28931.0) * 0.085 * accent * intensity * (1.0 - sixteenthT / 0.10)
         }
         // Petit roulement avant le refrain.
         if (barInLoop == 3 && beat % 4.0 >= 3.0 && sixteenthT < 0.12) {
@@ -352,7 +363,7 @@ class MusicEngine {
         }
 
         // Saturation douce : plus de présence sur haut-parleur, sans écrêtage dur.
-        return tanh(v * 1.18) * 0.92
+        return tanh(v * 1.38) * 0.97
     }
 
 }
@@ -529,8 +540,10 @@ class GameView(ctx: Context) : View(ctx) {
 
     private fun startMenuMusic() {
         if (!soundOn) return
-        music.volume = 0.45f
-        music.start(Songs.list[0], SystemClock.elapsedRealtime(), true)
+        music.volume = 0.92f
+        val s = Songs.list[0]
+        // Démarrage direct au refrain (mesure 5) : le nouveau son s'entend tout de suite.
+        music.start(s, SystemClock.elapsedRealtime(), true, 16.0 * 60.0 / s.bpm)
     }
 
     // ----- Sauvegarde tolérante -----
@@ -925,7 +938,7 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "v1.4 · 8 mini-jeux · pop héroïne originale · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "♪ v1.5 NOUVEAU SON · refrain dès l'accueil · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
@@ -1090,7 +1103,7 @@ class GameView(ctx: Context) : View(ctx) {
         score = 0; combo = 0; maxCombo = 0; perfects = 0; goods = 0; misses = 0
         fever = 0f; feverOn = false; judgeText = ""; resultDone = false; poseLane = -1
         songStartMs = SystemClock.elapsedRealtime() + 1900
-        music.volume = 0.95f
+        music.volume = 1.0f
         if (soundOn) music.start(s, songStartMs, false)
         screen = Screen.RHYTHM
         save()
@@ -1834,7 +1847,7 @@ class GameView(ctx: Context) : View(ctx) {
                     jukeboxSong = -1; startMenuMusic()
                 } else {
                     jukeboxSong = i
-                    if (soundOn) { music.volume = 0.9f; music.start(Songs.list[i], SystemClock.elapsedRealtime(), true) }
+                    if (soundOn) { music.volume = 1.0f; music.start(Songs.list[i], SystemClock.elapsedRealtime(), true, 16.0 * 60.0 / Songs.list[i].bpm) }
                 }
             }
             id.startsWith("outfit") && id.length == 7 && id[6].isDigit() -> {

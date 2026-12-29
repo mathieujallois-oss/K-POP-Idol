@@ -5,4 +5,4 @@ Jeu Android de carrière K-pop, pensé pour une jeune fan : crée ton idol, entr
 - Musiques 100 % originales, générées dans le jeu : pop héroïque moderne, refrains chantés en harmonies, groove dansant, basse EDM, guitare synthétique et montées de scène. Aucun sample, aucune mélodie, aucune parole et aucun artiste réel repris.
 - Contenu adapté aux adolescentes : bienveillance, amitié, effort, aucun achat réel, aucune publicité, aucun chat.
 - Sauvegarde locale automatique.
-- Version 1.4 (`versionCode` 6), package `com.kpopidol.game`, signature stable.
+- Version 1.5 (`versionCode` 7), package `com.kpopidol.game`, signature stable.
