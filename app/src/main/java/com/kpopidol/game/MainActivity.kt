@@ -1,0 +1,1377 @@
+package com.kpopidol.game
+
+import android.app.Activity
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.random.Random
+
+// ---------- Données du jeu (tout est fictif et original) ----------
+
+data class Song(
+    val title: String,
+    val subtitle: String,
+    val bpm: Int,
+    val bars: Int,
+    val difficulty: String,
+    val unlockFans: Int,
+    val melody: IntArray,      // notes MIDI par croche, 0 = silence
+    val chords: IntArray,      // fondamentale MIDI par mesure
+    val color: Int
+)
+
+object Songs {
+    val list = listOf(
+        Song(
+            "Bonbon Électrique", "Le premier single tout doux", 118, 24, "Facile ★", 0,
+            intArrayOf(
+                72,0,76,79, 81,79,76,74, 72,0,76,79, 84,81,79,76,
+                74,0,77,81, 79,77,74,72, 74,76,74,71, 72,0,0,0,
+                72,0,76,79, 81,79,76,74, 72,0,76,79, 84,86,84,81,
+                79,0,81,79, 76,74,72,74, 76,74,71,74, 72,0,0,0
+            ),
+            intArrayOf(48,45,41,43, 48,45,41,43, 48,45,41,43, 45,41,43,48, 48,45,41,43, 48,45,41,43),
+            Color.rgb(255,126,182)
+        ),
+        Song(
+            "Néon Papillon", "Danse papillon sous les néons", 128, 28, "Normal ★★", 600,
+            intArrayOf(
+                76,79,81,79, 84,81,79,76, 74,77,81,77, 82,79,77,74,
+                76,79,81,84, 86,84,81,79, 81,79,76,74, 76,0,79,0,
+                81,81,79,76, 79,81,84,81, 79,79,77,74, 77,79,82,79,
+                84,81,79,81, 86,84,81,79, 76,74,72,74, 76,0,0,0
+            ),
+            intArrayOf(45,41,48,43, 45,41,48,43, 45,41,48,43, 41,43,45,45, 45,41,48,43, 45,41,48,43, 45,41,43,45),
+            Color.rgb(126,200,255)
+        ),
+        Song(
+            "Cœur en Orbite", "Le refrain qui fait briller les lightsticks", 136, 30, "Difficile ★★★", 3500,
+            intArrayOf(
+                81,84,86,84, 81,79,81,84, 79,82,84,82, 79,77,79,82,
+                84,86,88,86, 84,81,79,81, 82,79,77,74, 76,79,81,0,
+                81,81,84,86, 88,86,84,81, 79,79,82,84, 86,84,82,79,
+                84,81,79,76, 77,79,81,84, 82,79,76,74, 76,0,81,0
+            ),
+            intArrayOf(41,43,45,45, 41,43,48,43, 41,43,45,45, 41,43,45,45, 41,43,45,45, 41,43,48,43, 41,43,45,45, 41,43),
+            Color.rgb(179,136,255)
+        ),
+        Song(
+            "Reine des Étoiles", "Le concert final, à toi la scène !", 144, 32, "Légende ★★★★", 15000,
+            intArrayOf(
+                84,86,88,86, 84,81,84,88, 86,84,81,79, 81,84,86,0,
+                88,86,84,86, 89,88,86,84, 82,84,86,82, 79,82,84,0,
+                84,84,86,88, 91,88,86,84, 86,86,84,81, 84,86,88,86,
+                89,88,86,84, 82,79,82,86, 84,81,79,76, 81,0,84,0
+            ),
+            intArrayOf(45,41,48,43, 45,41,48,43, 45,41,48,43, 45,41,43,45, 45,41,48,43, 45,41,48,43, 45,41,48,43, 45,41,43,45),
+            Color.rgb(255,193,7)
+        )
+    )
+}
+
+data class Outfit(val name: String, val top: Int, val skirt: Int, val accent: Int, val price: Int)
+val OUTFITS = listOf(
+    Outfit("Bonbon rose", Color.rgb(255,126,182), Color.rgb(255,183,213), Color.WHITE, 0),
+    Outfit("Ciel pastel", Color.rgb(126,200,255), Color.rgb(186,225,255), Color.WHITE, 0),
+    Outfit("Menthe pop", Color.rgb(94,234,190), Color.rgb(190,255,230), Color.rgb(20,120,90), 150),
+    Outfit("Lavande rêve", Color.rgb(179,136,255), Color.rgb(216,196,255), Color.WHITE, 250),
+    Outfit("Soleil joyeux", Color.rgb(255,193,7), Color.rgb(255,224,130), Color.rgb(160,90,0), 400),
+    Outfit("Nuit étoilée", Color.rgb(45,40,110), Color.rgb(90,80,200), Color.rgb(255,217,61), 650),
+    Outfit("Arc-en-ciel", Color.rgb(255,105,135), Color.rgb(126,200,255), Color.rgb(255,217,61), 1000),
+    Outfit("Reine dorée", Color.rgb(255,215,64), Color.rgb(255,240,180), Color.rgb(255,126,182), 1800)
+)
+
+val HAIR_COLORS = intArrayOf(
+    Color.rgb(60,40,45), Color.rgb(140,85,50), Color.rgb(255,183,213), Color.rgb(179,136,255),
+    Color.rgb(126,200,255), Color.rgb(255,120,90), Color.rgb(94,234,190), Color.rgb(255,217,61)
+)
+val HAIR_NAMES = listOf("Noir", "Chocolat", "Rose bonbon", "Lavande", "Bleu ciel", "Corail", "Menthe", "Blond soleil")
+val HAIR_STYLES = listOf("Longs", "Couettes", "Carré", "Chignon")
+val SKINS = intArrayOf(Color.rgb(255,224,196), Color.rgb(255,205,170), Color.rgb(232,170,130), Color.rgb(190,130,90), Color.rgb(140,95,65))
+val STAGE_NAMES = listOf("Lumi", "Nova", "Miel", "Suki", "Hana", "Rin", "Vivi", "Aya", "Momo", "Lila")
+val GROUP_NAMES = listOf("STARLIGHT", "BONBON★POP", "LUNA GIRLS", "NEON PAPILLON", "CŒUR POP")
+val CONCEPTS = listOf("Cute & pétillante", "Girl crush douce", "Rêveuse étoilée", "Rétro joyeuse")
+
+data class CardDef(val member: String, val role: String, val rarity: String, val hair: Int, val style: Int, val outfit: Int, val skin: Int)
+val CARDS = listOf(
+    CardDef("Lumi", "Leader", "Commune", 2, 0, 0, 0),
+    CardDef("Nova", "Danseuse", "Commune", 4, 1, 1, 1),
+    CardDef("Miel", "Chanteuse", "Commune", 7, 0, 4, 0),
+    CardDef("Suki", "Rap douce", "Rare", 3, 3, 3, 2),
+    CardDef("Hana", "Visuelle", "Rare", 0, 0, 5, 0),
+    CardDef("Rin", "Danseuse", "Rare", 5, 2, 2, 1),
+    CardDef("Vivi", "Chanteuse", "Épique", 6, 1, 6, 3),
+    CardDef("Aya", "Leader", "Épique", 1, 3, 3, 2),
+    CardDef("Momo", "Mascotte", "Épique", 2, 1, 0, 0),
+    CardDef("Lila", "Visuelle", "Légendaire", 3, 0, 7, 1),
+    CardDef("Sora", "Chanteuse", "Légendaire", 4, 0, 5, 4),
+    CardDef("Étoile", "Carte secrète", "Légendaire", 7, 3, 7, 0)
+)
+
+// ---------- Moteur musical : chansons originales synthétisées en flux ----------
+
+class MusicEngine {
+    @Volatile var playing = false
+    @Volatile var volume = 0.9f
+    private var thread: Thread? = null
+    private var track: AudioTrack? = null
+
+    fun start(song: Song, startAtMs: Long, loop: Boolean) {
+        stop()
+        playing = true
+        thread = Thread {
+            try {
+                val sr = 44100
+                val minBuf = AudioTrack.getMinBufferSize(sr, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                val at = AudioTrack.Builder()
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setAudioFormat(AudioFormat.Builder().setSampleRate(sr)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                    .setBufferSizeInBytes(max(minBuf, sr / 2))
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .build()
+                track = at
+                at.play()
+                val wait = startAtMs - SystemClock.elapsedRealtime()
+                if (wait > 0) Thread.sleep(wait)
+                val durationSec = song.bars * 4.0 * 60.0 / song.bpm
+                var sample = 0L
+                val buf = ShortArray(2048)
+                while (playing) {
+                    for (i in buf.indices) {
+                        var t = sample.toDouble() / sr
+                        if (loop) t %= durationSec else if (t > durationSec + 0.5) { playing = false; break }
+                        val v = sampleAt(t, song) * volume
+                        buf[i] = (v.coerceIn(-1.0, 1.0) * 30000).toInt().toShort()
+                        sample++
+                    }
+                    if (!playing) break
+                    at.write(buf, 0, buf.size)
+                }
+                try { at.stop() } catch (e: Exception) { }
+                at.release()
+            } catch (e: Exception) { }
+        }
+        thread?.isDaemon = true
+        thread?.start()
+    }
+
+    fun stop() {
+        playing = false
+        try { track?.pause(); track?.flush() } catch (e: Exception) { }
+        thread = null
+        track = null
+    }
+
+    private fun freq(midi: Int): Double = 440.0 * 2.0.pow((midi - 69) / 12.0)
+
+    private fun sampleAt(t: Double, song: Song): Double {
+        val beat = t * song.bpm / 60.0
+        val step = floor(beat * 2).toInt()              // croches
+        val stepT = beat * 2 - step                     // 0..1 dans la croche
+        val bar = (floor(beat / 4).toInt()) % song.chords.size
+        val root = song.chords[bar]
+        var v = 0.0
+        // Mélodie carrée douce au premier plan
+        val note = song.melody[step % song.melody.size]
+        if (note > 0) {
+            val env = min(1.0, stepT * 8) * (1.0 - stepT * 0.55)
+            val ph = 2 * PI * freq(note) * t
+            v += (if (sin(ph) >= 0) 0.30 else -0.30) * env
+            v += sin(ph * 2) * 0.06 * env
+        }
+        // Basse rebondissante sur les temps
+        val beatT = beat - floor(beat)
+        val bassNote = if (floor(beat).toInt() % 2 == 0) root else root + 7
+        v += sin(2 * PI * freq(bassNote) * t) * 0.22 * (1.0 - beatT * 0.7)
+        // Accord en arpège scintillant
+        val arpNotes = intArrayOf(root + 12, root + 16, root + 19, root + 24)
+        val arp = arpNotes[step % 4]
+        v += sin(2 * PI * freq(arp) * t) * 0.05 * (1.0 - stepT)
+        // Batterie pop : grosse caisse, clap, charleston
+        if (beatT < 0.18) v += sin(2 * PI * (120 - beatT * 300) * t) * 0.35 * (1 - beatT / 0.18)
+        val halfBeat = beat % 2.0
+        if (halfBeat > 1.0 && halfBeat < 1.14) {
+            val n = sin(t * 12345.678) * sin(t * 9876.54)
+            v += n * 0.16 * (1 - (halfBeat - 1.0) / 0.14)
+        }
+        if (stepT < 0.08) {
+            val n = sin(t * 23456.7) * sin(t * 34567.8)
+            v += n * 0.05 * (1 - stepT / 0.08)
+        }
+        return v * 0.9
+    }
+}
+
+object Sfx {
+    @Volatile var soundEnabled = true
+    fun blip(freqHz: Double, durMs: Int, vol: Float = 0.5f) {
+        if (!enabled) return
+        Thread {
+            try {
+                val sr = 44100
+                val n = sr * durMs / 1000
+                val buf = ShortArray(n)
+                for (i in 0 until n) {
+                    val t = i.toDouble() / sr
+                    val env = 1.0 - i.toDouble() / n
+                    val f = freqHz * (1.0 + t * 0.6)
+                    buf[i] = (sin(2 * PI * f * t) * env * vol * 26000).toInt().toShort()
+                }
+                val at = AudioTrack.Builder()
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    .setAudioFormat(AudioFormat.Builder().setSampleRate(sr)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                    .setBufferSizeInBytes(max(n * 2, 4096))
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .build()
+                at.write(buf, 0, n)
+                at.play()
+                Thread.sleep(durMs.toLong() + 60)
+                at.release()
+            } catch (e: Exception) { }
+        }.start()
+    }
+    fun sparkle() { blip(1320.0, 120, 0.4f); blip(1760.0, 160, 0.35f) }
+    fun good() = blip(880.0, 110, 0.45f)
+    fun perfect() = blip(1568.0, 140, 0.5f)
+    fun miss() = blip(220.0, 160, 0.35f)
+    fun coin() { blip(1046.0, 90, 0.4f); blip(1568.0, 140, 0.4f) }
+}
+
+class MainActivity : Activity() {
+    private lateinit var game: GameView
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        volumeControlStream = AudioManager.STREAM_MUSIC
+        game = GameView(this)
+        setContentView(game)
+    }
+    override fun onResume() { super.onResume(); game.onResume() }
+    override fun onPause() { super.onPause(); game.onPause() }
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() { if (!game.onBack()) super.onBackPressed() }
+}
+
+// ---------- Jeu ----------
+
+enum class Screen { TITLE, CREATE, HUB, STAGE_SELECT, RHYTHM, RESULT, WARDROBE, CARDS, QUESTS, JUKEBOX, HELP }
+
+data class Btn(val id: String, val r: RectF)
+data class RNote(val time: Double, val lane: Int, var judged: Boolean = false, var hit: Boolean = false)
+data class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int, val heart: Boolean)
+
+class GameView(ctx: Context) : View(ctx) {
+    private val prefs = ctx.getSharedPreferences("kpopidol", Context.MODE_PRIVATE)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val handler = Handler(Looper.getMainLooper())
+    private val music = MusicEngine()
+    private var screen = Screen.TITLE
+    private var buttons = mutableListOf<Btn>()
+    private val particles = mutableListOf<Particle>()
+    private val sparkles = List(70) { Triple(Random.nextFloat(), Random.nextFloat(), Random.nextFloat()) }
+    private var lastFrame = SystemClock.elapsedRealtime()
+
+    // Idol
+    private var created = false
+    private var nameIdx = 0; private var groupIdx = 0; private var conceptIdx = 0
+    private var hairColor = 2; private var hairStyle = 0; private var skin = 0; private var outfitIdx = 0
+    // Carrière
+    private var day = 1; private var energy = 5; private var coins = 200; private var fans = 0
+    private var xp = 0; private var mood = 80
+    private var vocal = 10; private var dance = 10; private var charisma = 10; private var style = 10
+    private var ownedOutfits = mutableSetOf(0, 1)
+    private var cardCounts = IntArray(CARDS.size)
+    private var bestScores = IntArray(Songs.list.size)
+    private var plays = 0; private var pulls = 0; private var activities = 0
+    private var claimedQuests = mutableSetOf<Int>()
+    private var soundOn = true
+    private var popup: String? = null
+    private var popupCard = -1
+    private var pendingEvent = -1
+    private var jukeboxSong = -1
+    private var resetOnStart = false
+
+    // Rythme
+    private var songIdx = 0
+    private var notes = mutableListOf<RNote>()
+    private var songStartMs = 0L
+    private var score = 0; private var combo = 0; private var maxCombo = 0
+    private var perfects = 0; private var goods = 0; private var misses = 0
+    private var fever = 0f; private var feverOn = false
+    private var judgeText = ""; private var judgeAt = 0L; private var judgeColor = Color.WHITE
+    private var poseLane = -1; private var poseAt = 0L
+    private var resultDone = false
+    private var resultCoins = 0; private var resultFans = 0; private var resultGrade = "C"
+    private var laneFlash = LongArray(4)
+
+    private val events = listOf(
+        Triple("Ta copine du groupe a le trac avant le cours de danse.", "L'encourager ♥", "Danser avec elle"),
+        Triple("Un fan t'a dessiné un superbe portrait !", "Le remercier", "L'accrocher au mur"),
+        Triple("La prof de chant propose un solo à la fête de l'école.", "J'y vais !", "Répéter encore"),
+        Triple("Il pleut, le cours de danse est annulé.", "Chanter à la maison", "Créer une choré"),
+        Triple("Une émission de musique invite les stagiaires.", "Sourire aux caméras", "Observer les pros")
+    )
+
+    init {
+        load()
+        Sfx.soundEnabled = soundOn
+        handler.post(object : Runnable {
+            override fun run() { invalidate(); handler.postDelayed(this, 16) }
+        })
+    }
+
+    fun onResume() { if (soundOn && screen != Screen.RHYTHM) startMenuMusic() }
+    fun onPause() { music.stop(); save() }
+    fun onBack(): Boolean {
+        if (popup != null) { popup = null; popupCard = -1; return true }
+        return when (screen) {
+            Screen.HUB, Screen.TITLE -> false
+            Screen.RHYTHM -> { music.stop(); screen = Screen.STAGE_SELECT; startMenuMusic(); true }
+            else -> { screen = if (created) Screen.HUB else Screen.TITLE; true }
+        }
+    }
+
+    private fun startMenuMusic() {
+        if (!soundOn) return
+        music.volume = 0.45f
+        music.start(Songs.list[0], SystemClock.elapsedRealtime(), true)
+    }
+
+    // ----- Sauvegarde tolérante -----
+    private fun load() {
+        try {
+            created = prefs.getBoolean("created", false)
+            nameIdx = prefs.getInt("nameIdx", 0).coerceIn(0, STAGE_NAMES.size - 1)
+            groupIdx = prefs.getInt("groupIdx", 0).coerceIn(0, GROUP_NAMES.size - 1)
+            conceptIdx = prefs.getInt("conceptIdx", 0).coerceIn(0, CONCEPTS.size - 1)
+            hairColor = prefs.getInt("hairColor", 2).coerceIn(0, HAIR_COLORS.size - 1)
+            hairStyle = prefs.getInt("hairStyle", 0).coerceIn(0, HAIR_STYLES.size - 1)
+            skin = prefs.getInt("skin", 0).coerceIn(0, SKINS.size - 1)
+            outfitIdx = prefs.getInt("outfit", 0).coerceIn(0, OUTFITS.size - 1)
+            day = prefs.getInt("day", 1); energy = prefs.getInt("energy", 5).coerceIn(0, 5)
+            coins = prefs.getInt("coins", 200); fans = prefs.getInt("fans", 0)
+            xp = prefs.getInt("xp", 0); mood = prefs.getInt("mood", 80).coerceIn(0, 100)
+            vocal = prefs.getInt("vocal", 10); dance = prefs.getInt("dance", 10)
+            charisma = prefs.getInt("charisma", 10); style = prefs.getInt("style", 10)
+            plays = prefs.getInt("plays", 0); pulls = prefs.getInt("pulls", 0); activities = prefs.getInt("activities", 0)
+            soundOn = prefs.getBoolean("sound", true)
+            prefs.getString("owned", "0,1")?.split(",")?.forEach { it.toIntOrNull()?.let { v -> ownedOutfits.add(v) } }
+            prefs.getString("cards", "")?.split(",")?.forEachIndexed { i, s -> if (i < cardCounts.size) cardCounts[i] = s.toIntOrNull() ?: 0 }
+            prefs.getString("best", "")?.split(",")?.forEachIndexed { i, s -> if (i < bestScores.size) bestScores[i] = s.toIntOrNull() ?: 0 }
+            prefs.getString("quests", "")?.split(",")?.forEach { it.toIntOrNull()?.let { v -> claimedQuests.add(v) } }
+        } catch (e: Exception) { }
+    }
+
+    private fun save() {
+        try {
+            prefs.edit()
+                .putBoolean("created", created).putInt("nameIdx", nameIdx).putInt("groupIdx", groupIdx)
+                .putInt("conceptIdx", conceptIdx).putInt("hairColor", hairColor).putInt("hairStyle", hairStyle)
+                .putInt("skin", skin).putInt("outfit", outfitIdx).putInt("day", day).putInt("energy", energy)
+                .putInt("coins", coins).putInt("fans", fans).putInt("xp", xp).putInt("mood", mood)
+                .putInt("vocal", vocal).putInt("dance", dance).putInt("charisma", charisma).putInt("style", style)
+                .putInt("plays", plays).putInt("pulls", pulls).putInt("activities", activities)
+                .putBoolean("sound", soundOn)
+                .putString("owned", ownedOutfits.joinToString(","))
+                .putString("cards", cardCounts.joinToString(","))
+                .putString("best", bestScores.joinToString(","))
+                .putString("quests", claimedQuests.joinToString(","))
+                .apply()
+        } catch (e: Exception) { }
+    }
+
+    private fun level() = 1 + xp / 120
+    private fun rank(): String = when {
+        fans >= 100000 -> "Légende mondiale 👑"
+        fans >= 50000 -> "Superstar 🌟"
+        fans >= 15000 -> "Star des émissions 📺"
+        fans >= 3500 -> "Idol confirmée ✨"
+        fans >= 600 -> "Débuts réussis 🎤"
+        fans >= 100 -> "Stagiaire prometteuse 🌱"
+        else -> "Stagiaire 🌱"
+    }
+
+    // ----- Helpers de dessin -----
+    private fun u() = width / 400f
+    private fun rr(c: Canvas, x: Float, y: Float, w: Float, h: Float, rad: Float, color: Int) {
+        paint.style = Paint.Style.FILL; paint.color = color
+        c.drawRoundRect(RectF(x, y, x + w, y + h), rad, rad, paint)
+    }
+    private fun text(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int, bold: Boolean = false, align: Paint.Align = Paint.Align.LEFT) {
+        paint.style = Paint.Style.FILL; paint.color = color; paint.textSize = size
+        paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        paint.textAlign = align
+        c.drawText(s, x, y, paint)
+    }
+    private fun textFit(c: Canvas, s: String, cx: Float, y: Float, maxW: Float, size: Float, color: Int, bold: Boolean = true) {
+        var sz = size
+        paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        paint.textSize = sz
+        while (paint.measureText(s) > maxW && sz > 8f) { sz -= 1f; paint.textSize = sz }
+        text(c, s, cx, y, sz, color, bold, Paint.Align.CENTER)
+    }
+    private fun wrap(c: Canvas, s: String, cx: Float, y0: Float, maxW: Float, size: Float, color: Int): Float {
+        paint.textSize = size; paint.typeface = Typeface.DEFAULT
+        val words = s.split(" "); var line = ""; var y = y0
+        for (word in words) {
+            val test = if (line.isEmpty()) word else "$line $word"
+            if (paint.measureText(test) > maxW && line.isNotEmpty()) {
+                text(c, line, cx, y, size, color, false, Paint.Align.CENTER); y += size * 1.35f; line = word
+            } else line = test
+        }
+        if (line.isNotEmpty()) { text(c, line, cx, y, size, color, false, Paint.Align.CENTER); y += size * 1.35f }
+        return y
+    }
+    private fun btn(c: Canvas, id: String, x: Float, y: Float, w: Float, h: Float, label: String, fill: Int, txt: Int = Color.WHITE, sub: String? = null) {
+        val r = RectF(x, y, x + w, y + h)
+        buttons.add(Btn(id, r))
+        paint.style = Paint.Style.FILL; paint.color = Color.argb(70, 60, 20, 90)
+        c.drawRoundRect(RectF(x, y + 4 * u(), x + w, y + h + 4 * u()), h / 2, h / 2, paint)
+        paint.color = fill
+        c.drawRoundRect(r, h / 2, h / 2, paint)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 2f * u(); paint.color = Color.argb(160, 255, 255, 255)
+        c.drawRoundRect(r, h / 2, h / 2, paint)
+        paint.style = Paint.Style.FILL
+        if (sub == null) {
+            textFit(c, label, x + w / 2, y + h / 2 + 7 * u(), w - 16 * u(), 19 * u(), txt)
+        } else {
+            textFit(c, label, x + w / 2, y + h / 2 - 2 * u(), w - 16 * u(), 18 * u(), txt)
+            textFit(c, sub, x + w / 2, y + h / 2 + 18 * u(), w - 16 * u(), 13 * u(), txt, false)
+        }
+    }
+    private fun heart(c: Canvas, cx: Float, cy: Float, s: Float, color: Int) {
+        val p = Path()
+        p.moveTo(cx, cy + s * 0.9f)
+        p.cubicTo(cx - s * 1.4f, cy - s * 0.1f, cx - s * 0.7f, cy - s * 1.1f, cx, cy - s * 0.35f)
+        p.cubicTo(cx + s * 0.7f, cy - s * 1.1f, cx + s * 1.4f, cy - s * 0.1f, cx, cy + s * 0.9f)
+        paint.style = Paint.Style.FILL; paint.color = color
+        c.drawPath(p, paint)
+    }
+    private fun star(c: Canvas, cx: Float, cy: Float, s: Float, color: Int) {
+        val p = Path()
+        for (i in 0 until 10) {
+            val ang = -PI / 2 + i * PI / 5
+            val rad = if (i % 2 == 0) s else s * 0.45f
+            val px = cx + (cos(ang) * rad).toFloat(); val py = cy + (sin(ang) * rad).toFloat()
+            if (i == 0) p.moveTo(px, py) else p.lineTo(px, py)
+        }
+        p.close()
+        paint.style = Paint.Style.FILL; paint.color = color
+        c.drawPath(p, paint)
+    }
+
+    private fun background(c: Canvas, top: Int, bottom: Int) {
+        val g = LinearGradient(0f, 0f, 0f, height.toFloat(), top, bottom, Shader.TileMode.CLAMP)
+        paint.style = Paint.Style.FILL; paint.shader = g
+        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
+        val now = SystemClock.elapsedRealtime()
+        for ((fx, fy, ph) in sparkles) {
+            val tw = 0.35f + 0.65f * abs(sin(now / 700.0 + ph * 6.28)).toFloat()
+            paint.color = Color.argb((140 * tw).toInt(), 255, 255, 255)
+            val s = (2 + ph * 3) * u()
+            star(c, fx * width, fy * height, s, paint.color)
+        }
+        // halos pastel
+        paint.color = Color.argb(45, 255, 126, 182)
+        c.drawCircle(width * 0.12f, height * 0.16f, width * 0.34f, paint)
+        paint.color = Color.argb(40, 126, 200, 255)
+        c.drawCircle(width * 0.92f, height * 0.38f, width * 0.30f, paint)
+        paint.color = Color.argb(35, 255, 217, 61)
+        c.drawCircle(width * 0.5f, height * 0.95f, width * 0.42f, paint)
+    }
+
+    // ----- Idol chibi dessinée en vectoriel -----
+    private fun drawIdol(c: Canvas, cx: Float, cy: Float, s: Float, hair: Int, hStyle: Int, outfit: Int, skinIdx: Int, pose: Int, bounce: Float) {
+        val o = OUTFITS[outfit]
+        val hairC = HAIR_COLORS[hair]
+        val skinC = SKINS[skinIdx]
+        val y = cy + bounce
+        paint.style = Paint.Style.FILL
+        // ombre
+        paint.color = Color.argb(60, 40, 10, 70)
+        c.drawOval(RectF(cx - 34 * s, cy + 92 * s, cx + 34 * s, cy + 104 * s), paint)
+        // cheveux arrière
+        paint.color = hairC
+        when (hStyle) {
+            0 -> c.drawRoundRect(RectF(cx - 30 * s, y - 52 * s, cx + 30 * s, y + 42 * s), 28 * s, 28 * s, paint)
+            1 -> {
+                c.drawRoundRect(RectF(cx - 44 * s, y - 48 * s, cx - 22 * s, y + 34 * s), 14 * s, 14 * s, paint)
+                c.drawRoundRect(RectF(cx + 22 * s, y - 48 * s, cx + 44 * s, y + 34 * s), 14 * s, 14 * s, paint)
+                c.drawCircle(cx, y - 34 * s, 29 * s, paint)
+            }
+            2 -> c.drawRoundRect(RectF(cx - 30 * s, y - 52 * s, cx + 30 * s, y + 8 * s), 26 * s, 26 * s, paint)
+            else -> { c.drawCircle(cx, y - 62 * s, 15 * s, paint); c.drawCircle(cx, y - 34 * s, 29 * s, paint) }
+        }
+        // jambes + chaussures
+        paint.color = skinC
+        val step = if (pose >= 0) (if (pose % 2 == 0) 6f else -6f) else 0f
+        c.drawRoundRect(RectF(cx - 15 * s, y + 52 * s, cx - 4 * s, y + 88 * s), 6 * s, 6 * s, paint)
+        c.drawRoundRect(RectF(cx + 4 * s, y + 52 * s, cx + 15 * s, y + 88 * s), 6 * s, 6 * s, paint)
+        paint.color = o.accent
+        c.drawRoundRect(RectF(cx - 18 * s + step * s, y + 86 * s, cx - 1 * s + step * s, y + 96 * s), 6 * s, 6 * s, paint)
+        c.drawRoundRect(RectF(cx + 1 * s - step * s, y + 86 * s, cx + 18 * s - step * s, y + 96 * s), 6 * s, 6 * s, paint)
+        // jupe
+        val skirt = Path()
+        skirt.moveTo(cx - 17 * s, y + 22 * s); skirt.lineTo(cx + 17 * s, y + 22 * s)
+        skirt.lineTo(cx + 30 * s, y + 58 * s); skirt.lineTo(cx - 30 * s, y + 58 * s); skirt.close()
+        paint.color = o.skirt; c.drawPath(skirt, paint)
+        paint.color = o.accent
+        c.drawRoundRect(RectF(cx - 30 * s, y + 52 * s, cx + 30 * s, y + 58 * s), 3 * s, 3 * s, paint)
+        // haut
+        paint.color = o.top
+        c.drawRoundRect(RectF(cx - 19 * s, y - 8 * s, cx + 19 * s, y + 26 * s), 10 * s, 10 * s, paint)
+        star(c, cx, y + 8 * s, 7 * s, o.accent)
+        // bras selon pose (danse)
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 9 * s; paint.color = skinC
+        val armL = when (pose) { 0 -> -50f; 1 -> 30f; 2 -> -10f; 3 -> 55f; else -> 18f }
+        val armR = when (pose) { 0 -> 55f; 1 -> -35f; 2 -> 50f; 3 -> -55f; else -> -18f }
+        c.drawLine(cx - 17 * s, y + 2 * s, cx - 17 * s - 24 * s * cos(armL * PI / 180).toFloat(), y + 2 * s - 24 * s * sin(armL * PI / 180).toFloat(), paint)
+        c.drawLine(cx + 17 * s, y + 2 * s, cx + 17 * s + 24 * s * cos(armR * PI / 180).toFloat(), y + 2 * s - 24 * s * sin(armR * PI / 180).toFloat(), paint)
+        paint.style = Paint.Style.FILL
+        // micro dans la main droite
+        val mx = cx + 17 * s + 26 * s * cos(armR * PI / 180).toFloat()
+        val my = y + 2 * s - 26 * s * sin(armR * PI / 180).toFloat()
+        paint.color = Color.rgb(60, 50, 90)
+        c.drawCircle(mx, my - 5 * s, 6 * s, paint)
+        paint.strokeWidth = 4 * s; paint.style = Paint.Style.STROKE; paint.color = Color.rgb(150, 140, 190)
+        c.drawLine(mx, my, mx - 3 * s, my + 10 * s, paint)
+        paint.style = Paint.Style.FILL
+        // tête
+        paint.color = skinC
+        c.drawCircle(cx, y - 32 * s, 27 * s, paint)
+        // frange
+        paint.color = hairC
+        val fringe = Path()
+        fringe.moveTo(cx - 27 * s, y - 36 * s)
+        fringe.cubicTo(cx - 26 * s, y - 62 * s, cx + 26 * s, y - 62 * s, cx + 27 * s, y - 36 * s)
+        fringe.cubicTo(cx + 14 * s, y - 46 * s, cx + 6 * s, y - 40 * s, cx, y - 45 * s)
+        fringe.cubicTo(cx - 8 * s, y - 40 * s, cx - 16 * s, y - 47 * s, cx - 27 * s, y - 36 * s)
+        fringe.close(); c.drawPath(fringe, paint)
+        // nœud / étoile cheveux
+        heart(c, cx + 20 * s, y - 52 * s, 7 * s, Color.rgb(255, 105, 160))
+        // yeux brillants
+        paint.color = Color.rgb(45, 30, 55)
+        c.drawOval(RectF(cx - 15 * s, y - 36 * s, cx - 7 * s, y - 24 * s), paint)
+        c.drawOval(RectF(cx + 7 * s, y - 36 * s, cx + 15 * s, y - 24 * s), paint)
+        paint.color = Color.WHITE
+        c.drawCircle(cx - 12 * s, y - 33 * s, 2.2f * s, paint)
+        c.drawCircle(cx + 10 * s, y - 33 * s, 2.2f * s, paint)
+        // blush + bouche
+        paint.color = Color.argb(150, 255, 140, 175)
+        c.drawOval(RectF(cx - 22 * s, y - 24 * s, cx - 12 * s, y - 18 * s), paint)
+        c.drawOval(RectF(cx + 12 * s, y - 24 * s, cx + 22 * s, y - 18 * s), paint)
+        paint.color = Color.rgb(230, 90, 130)
+        c.drawOval(RectF(cx - 4 * s, y - 20 * s, cx + 4 * s, y - 14 * s), paint)
+    }
+
+    private fun burst(x: Float, y: Float, color: Int) {
+        repeat(10) {
+            particles.add(Particle(x, y, (Random.nextFloat() - 0.5f) * 7 * u(), -Random.nextFloat() * 6 * u() - 2 * u(), 1f, color, Random.nextBoolean()))
+        }
+    }
+    private fun drawParticles(c: Canvas, dt: Float) {
+        val it = particles.iterator()
+        while (it.hasNext()) {
+            val p = it.next()
+            p.x += p.vx; p.y += p.vy; p.vy += 0.12f * u(); p.life -= dt * 1.4f
+            if (p.life <= 0) { it.remove(); continue }
+            val col = Color.argb((255 * p.life).toInt().coerceIn(0, 255), Color.red(p.color), Color.green(p.color), Color.blue(p.color))
+            if (p.heart) heart(c, p.x, p.y, 7 * u() * p.life, col) else star(c, p.x, p.y, 8 * u() * p.life, col)
+        }
+    }
+
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        val now = SystemClock.elapsedRealtime()
+        val dt = min(0.05f, (now - lastFrame) / 1000f)
+        lastFrame = now
+        buttons.clear()
+        when (screen) {
+            Screen.TITLE -> drawTitle(c)
+            Screen.CREATE -> drawCreate(c)
+            Screen.HUB -> drawHub(c)
+            Screen.STAGE_SELECT -> drawStageSelect(c)
+            Screen.RHYTHM -> drawRhythm(c)
+            Screen.RESULT -> drawResult(c)
+            Screen.WARDROBE -> drawWardrobe(c)
+            Screen.CARDS -> drawCards(c)
+            Screen.QUESTS -> drawQuests(c)
+            Screen.JUKEBOX -> drawJukebox(c)
+            Screen.HELP -> drawHelp(c)
+        }
+        drawParticles(c, dt)
+        if (pendingEvent >= 0) drawEvent(c)
+        else if (popup != null) drawPopup(c)
+    }
+
+    private fun header(c: Canvas, title: String, back: Boolean = true) {
+        val w = width.toFloat()
+        if (back) btn(c, "back", 14 * u(), 14 * u(), 52 * u(), 44 * u(), "‹", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
+        textFit(c, title, w / 2, 46 * u(), w - 150 * u(), 26 * u(), Color.WHITE)
+        // portefeuille
+        rr(c, w - 128 * u(), 14 * u(), 114 * u(), 44 * u(), 22 * u(), Color.argb(120, 255, 255, 255))
+        textFit(c, "🪙 $coins", w - 71 * u(), 43 * u(), 104 * u(), 17 * u(), Color.rgb(120, 70, 0))
+    }
+
+    private fun drawTitle(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        background(c, Color.rgb(43, 16, 74), Color.rgb(122, 42, 110))
+        val now = SystemClock.elapsedRealtime()
+        val bounce = (sin(now / 280.0) * 6 * u()).toFloat()
+        // scène
+        paint.color = Color.argb(90, 255, 255, 255)
+        c.drawOval(RectF(w * 0.08f, h * 0.52f, w * 0.92f, h * 0.66f), paint)
+        drawIdol(c, w * 0.24f, h * 0.40f, u() * 0.85f, 4, 1, 1, 1, (now / 420 % 4).toInt(), -bounce)
+        drawIdol(c, w * 0.76f, h * 0.40f, u() * 0.85f, 3, 3, 3, 2, ((now / 420 + 2) % 4).toInt(), bounce)
+        drawIdol(c, w * 0.50f, h * 0.38f, u() * 1.15f, if (created) hairColor else 2, if (created) hairStyle else 0, if (created) outfitIdx else 0, if (created) skin else 0, (now / 420 % 4).toInt(), bounce)
+        textFit(c, "K-POP IDOL", w / 2, h * 0.13f, w - 30 * u(), 54 * u(), Color.WHITE)
+        textFit(c, "★ Starlight Début ★", w / 2, h * 0.13f + 38 * u(), w - 40 * u(), 24 * u(), Color.rgb(255, 217, 61))
+        textFit(c, "Crée ton idol, chante, danse, deviens une star !", w / 2, h * 0.13f + 68 * u(), w - 30 * u(), 16 * u(), Color.rgb(255, 220, 240), false)
+        if (created) {
+            btn(c, "continue", w * 0.16f, h * 0.68f, w * 0.68f, 62 * u(), "▶  CONTINUER", Color.rgb(255, 105, 160), Color.WHITE, "${STAGE_NAMES[nameIdx]} · Jour $day · $fans fans")
+            btn(c, "newgame", w * 0.24f, h * 0.68f + 78 * u(), w * 0.52f, 50 * u(), "Nouvelle idol", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
+        } else {
+            btn(c, "create", w * 0.16f, h * 0.68f, w * 0.68f, 62 * u(), "✨ CRÉER MON IDOL", Color.rgb(255, 105, 160))
+        }
+        btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
+        btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
+        textFit(c, "v1.0 · musiques originales · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+    }
+
+    private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
+        val w = width.toFloat()
+        rr(c, 20 * u(), y, w - 40 * u(), 52 * u(), 16 * u(), Color.argb(150, 255, 255, 255))
+        text(c, label, 34 * u(), y + 33 * u(), 16 * u(), Color.rgb(110, 50, 130), true)
+        btn(c, id + "-", w - 196 * u(), y + 6 * u(), 40 * u(), 40 * u(), "‹", Color.rgb(255, 126, 182))
+        textFit(c, value, w - 106 * u(), y + 34 * u(), 92 * u(), 16 * u(), Color.rgb(70, 30, 100))
+        btn(c, id + "+", w - 56 * u(), y + 6 * u(), 40 * u(), 40 * u(), "›", Color.rgb(255, 126, 182))
+    }
+
+    private fun drawCreate(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        background(c, Color.rgb(255, 183, 213), Color.rgb(179, 136, 255))
+        header(c, "Crée ton idol ✨", true)
+        val now = SystemClock.elapsedRealtime()
+        paint.color = Color.argb(110, 255, 255, 255)
+        c.drawOval(RectF(w * 0.22f, 238 * u(), w * 0.78f, 300 * u()), paint)
+        drawIdol(c, w / 2, 158 * u(), u() * 0.95f, hairColor, hairStyle, outfitIdx, skin, (now / 450 % 4).toInt(), (sin(now / 300.0) * 5 * u()).toFloat())
+        var y = 306 * u()
+        optionRow(c, "name", "Nom de scène", STAGE_NAMES[nameIdx], y); y += 58 * u()
+        optionRow(c, "group", "Groupe", GROUP_NAMES[groupIdx], y); y += 58 * u()
+        optionRow(c, "concept", "Concept", CONCEPTS[conceptIdx], y); y += 58 * u()
+        optionRow(c, "hairc", "Cheveux", HAIR_NAMES[hairColor], y); y += 58 * u()
+        optionRow(c, "hairstyle", "Coiffure", HAIR_STYLES[hairStyle], y); y += 58 * u()
+        optionRow(c, "skin", "Peau", "Teinte ${skin + 1}", y); y += 60 * u()
+        optionRow(c, "outfit", "Tenue", OUTFITS[outfitIdx].name, y); y += 64 * u()
+        btn(c, "start", w * 0.16f, y, w * 0.68f, 60 * u(), "🌟 COMMENCER L'AVENTURE", Color.rgb(255, 105, 160))
+    }
+
+    private fun statBar(c: Canvas, label: String, value: Int, x: Float, y: Float, w: Float, color: Int) {
+        text(c, label, x, y + 13 * u(), 14 * u(), Color.rgb(90, 45, 120), true)
+        rr(c, x + 78 * u(), y, w - 118 * u(), 14 * u(), 7 * u(), Color.argb(90, 160, 130, 200))
+        rr(c, x + 78 * u(), y, (w - 118 * u()) * min(1f, value / 200f), 14 * u(), 7 * u(), color)
+        text(c, "$value", x + w - 34 * u(), y + 13 * u(), 14 * u(), Color.rgb(90, 45, 120), true)
+    }
+
+    private fun drawHub(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        background(c, Color.rgb(255, 214, 232), Color.rgb(196, 181, 255))
+        // carte idol
+        rr(c, 16 * u(), 14 * u(), w - 32 * u(), 196 * u(), 24 * u(), Color.argb(215, 255, 255, 255))
+        val now = SystemClock.elapsedRealtime()
+        drawIdol(c, 86 * u(), 78 * u(), u() * 0.78f, hairColor, hairStyle, outfitIdx, skin, (now / 500 % 4).toInt(), (sin(now / 320.0) * 4 * u()).toFloat())
+        textFit(c, "${STAGE_NAMES[nameIdx]}  ·  ${GROUP_NAMES[groupIdx]}", w / 2 + 42 * u(), 44 * u(), w - 190 * u(), 21 * u(), Color.rgb(150, 40, 110))
+        textFit(c, "${rank()} · Niv. ${level()}", w / 2 + 42 * u(), 70 * u(), w - 190 * u(), 15 * u(), Color.rgb(120, 80, 160), false)
+        textFit(c, "Jour $day · ❤ $fans fans · 🪙 $coins", w / 2 + 42 * u(), 94 * u(), w - 190 * u(), 15 * u(), Color.rgb(120, 80, 160), false)
+        // énergie + humeur
+        text(c, "Énergie", 164 * u(), 122 * u(), 14 * u(), Color.rgb(90, 45, 120), true)
+        for (i in 0 until 5) {
+            heart(c, 238 * u() + i * 26 * u(), 116 * u(), 9 * u(), if (i < energy) Color.rgb(255, 105, 160) else Color.argb(70, 160, 130, 180))
+        }
+        text(c, "Humeur", 164 * u(), 148 * u(), 14 * u(), Color.rgb(90, 45, 120), true)
+        rr(c, 238 * u(), 136 * u(), 110 * u(), 13 * u(), 7 * u(), Color.argb(90, 160, 130, 200))
+        rr(c, 238 * u(), 136 * u(), 110 * u() * mood / 100f, 13 * u(), 7 * u(), Color.rgb(255, 193, 7))
+        statBar(c, "🎤 Chant", vocal, 164 * u(), 158 * u(), w - 196 * u(), Color.rgb(255, 126, 182))
+        statBar(c, "💃 Danse", dance, 164 * u(), 178 * u(), w - 196 * u(), Color.rgb(126, 200, 255))
+        // les deux autres stats sous la carte, en ligne
+        rr(c, 16 * u(), 218 * u(), w - 32 * u(), 44 * u(), 16 * u(), Color.argb(170, 255, 255, 255))
+        statBar(c, "✨ Charme", charisma, 28 * u(), 226 * u(), w / 2 - 36 * u(), Color.rgb(179, 136, 255))
+        statBar(c, "👗 Style", style, w / 2 + 8 * u(), 226 * u(), w / 2 - 36 * u(), Color.rgb(94, 234, 190))
+
+        // grande scène
+        btn(c, "stage", 16 * u(), 272 * u(), w - 32 * u(), 66 * u(), "🎤  MONTER SUR SCÈNE", Color.rgb(255, 105, 160), Color.WHITE, "Danse en rythme · 1 énergie")
+
+        // activités du jour
+        text(c, "Aujourd'hui, je m'entraîne…", 20 * u(), 368 * u(), 17 * u(), Color.rgb(90, 40, 120), true)
+        val acts = listOf(
+            Triple("act_vocal", "🎤 Chant", "+Chant"),
+            Triple("act_dance", "💃 Danse", "+Danse"),
+            Triple("act_style", "👗 Mode", "+Style"),
+            Triple("act_fans", "💌 Fans", "+Charme"),
+            Triple("act_social", "📱 Réseaux", "+Fans"),
+            Triple("act_rest", "🧋 Pause", "+Humeur")
+        )
+        val bw = (w - 48 * u()) / 3
+        acts.forEachIndexed { i, a ->
+            val x = 16 * u() + (i % 3) * (bw + 8 * u())
+            val y = 380 * u() + (i / 3) * 72 * u()
+            btn(c, a.first, x, y, bw, 62 * u(), a.second, Color.argb(220, 255, 255, 255), Color.rgb(130, 50, 130), a.third)
+        }
+        // menu bas
+        val menu = listOf(
+            "wardrobe" to "👗 Tenues", "cards" to "🃏 Cartes", "quests" to "🎯 Missions",
+            "jukebox" to "♪ Musiques", "sleep" to "🌙 Dormir", "title" to "⌂ Menu"
+        )
+        val mw = (w - 48 * u()) / 3
+        menu.forEachIndexed { i, m ->
+            val x = 16 * u() + (i % 3) * (mw + 8 * u())
+            val y = 536 * u() + (i / 3) * 62 * u()
+            btn(c, m.first, x, y, mw, 52 * u(), m.second, Color.rgb(122, 82, 200))
+        }
+        if (energy == 0) {
+            textFit(c, "Tu es fatiguée, dors pour passer au jour suivant 🌙", w / 2, h - 16 * u(), w - 24 * u(), 15 * u(), Color.rgb(90, 40, 120))
+        }
+    }
+
+    private fun drawStageSelect(c: Canvas) {
+        val w = width.toFloat()
+        background(c, Color.rgb(43, 16, 74), Color.rgb(90, 30, 110))
+        header(c, "Choisis ta chanson 🎵")
+        var y = 84 * u()
+        Songs.list.forEachIndexed { i, s ->
+            val locked = fans < s.unlockFans
+            rr(c, 16 * u(), y, w - 32 * u(), 108 * u(), 22 * u(), Color.argb(225, 255, 255, 255))
+            paint.color = s.color
+            c.drawCircle(58 * u(), y + 54 * u(), 34 * u(), paint)
+            paint.color = Color.rgb(40, 25, 70)
+            c.drawCircle(58 * u(), y + 54 * u(), 13 * u(), paint)
+            paint.color = Color.WHITE
+            c.drawCircle(58 * u(), y + 54 * u(), 5 * u(), paint)
+            text(c, s.title, 108 * u(), y + 40 * u(), 21 * u(), Color.rgb(90, 35, 120), true)
+            textFit(c, s.subtitle, 108 * u() + (w - 240 * u()) / 2, y + 64 * u(), w - 240 * u(), 14 * u(), Color.rgb(130, 100, 160), false)
+            text(c, "${s.difficulty} · ${s.bpm} BPM" + if (bestScores[i] > 0) " · Record ${bestScores[i]}" else "", 108 * u(), y + 88 * u(), 14 * u(), Color.rgb(160, 90, 170), true)
+            if (locked) {
+                btn(c, "locked$i", w - 118 * u(), y + 30 * u(), 92 * u(), 48 * u(), "🔒 ${s.unlockFans}", Color.rgb(170, 160, 190))
+            } else {
+                btn(c, "play$i", w - 118 * u(), y + 30 * u(), 92 * u(), 48 * u(), "▶ GO", s.color)
+            }
+            y += 122 * u()
+        }
+        textFit(c, "Touche les notes quand elles arrivent sur les cœurs !", w / 2, y + 24 * u(), w - 30 * u(), 16 * u(), Color.rgb(255, 220, 240), false)
+        textFit(c, "Énergie : $energy ❤ · une scène coûte 1 énergie", w / 2, y + 50 * u(), w - 30 * u(), 15 * u(), Color.rgb(255, 220, 240), false)
+    }
+
+    private fun startSong(i: Int) {
+        if (energy <= 0) { popup = "Tu n'as plus d'énergie aujourd'hui. Dors pour récupérer 🌙"; return }
+        energy -= 1
+        songIdx = i
+        val s = Songs.list[i]
+        notes.clear()
+        val secPerBeat = 60.0 / s.bpm
+        val totalSteps = s.bars * 8
+        var lastLane = -1
+        for (step in 4 until totalSteps - 2) {
+            val note = s.melody[step % s.melody.size]
+            val density = when (i) { 0 -> step % 2 == 0; 1 -> step % 4 != 3; else -> true }
+            if (note > 0 && density) {
+                var lane = (note + step / 8) % 4
+                if (lane == lastLane) lane = (lane + 1 + step % 3) % 4
+                lastLane = lane
+                notes.add(RNote(step * 0.5 * secPerBeat, lane))
+            }
+        }
+        score = 0; combo = 0; maxCombo = 0; perfects = 0; goods = 0; misses = 0
+        fever = 0f; feverOn = false; judgeText = ""; resultDone = false; poseLane = -1
+        songStartMs = SystemClock.elapsedRealtime() + 1900
+        music.volume = 0.95f
+        if (soundOn) music.start(s, songStartMs, false)
+        screen = Screen.RHYTHM
+        save()
+    }
+
+    private fun songTime(): Double = (SystemClock.elapsedRealtime() - songStartMs) / 1000.0
+
+    private fun tapLane(lane: Int) {
+        if (screen != Screen.RHYTHM) return
+        laneFlash[lane] = SystemClock.elapsedRealtime()
+        val t = songTime()
+        var best: RNote? = null; var bestDt = 1e9
+        for (n in notes) {
+            if (!n.judged && n.lane == lane) {
+                val dt = abs(n.time - t)
+                if (dt < bestDt) { bestDt = dt; best = n }
+            }
+        }
+        val n = best
+        if (n != null && bestDt <= 0.16) {
+            n.judged = true; n.hit = true
+            combo++; maxCombo = max(maxCombo, combo)
+            poseLane = lane; poseAt = SystemClock.elapsedRealtime()
+            val mult = if (feverOn) 2 else 1
+            if (bestDt <= 0.075) {
+                perfects++; score += 300 * mult; judgeText = "PARFAIT ✨"; judgeColor = Color.rgb(255, 217, 61)
+                fever = min(1f, fever + 0.045f); Sfx.perfect()
+            } else {
+                goods++; score += 120 * mult; judgeText = "BIEN 💗"; judgeColor = Color.rgb(255, 150, 200)
+                fever = min(1f, fever + 0.025f); Sfx.good()
+            }
+            judgeAt = SystemClock.elapsedRealtime()
+            if (fever >= 1f && !feverOn) { feverOn = true; judgeText = "FIÈVRE x2 🔥"; Sfx.sparkle() }
+            val laneW = width / 4f
+            burst(laneW * lane + laneW / 2, height * 0.80f, Songs.list[songIdx].color)
+            try {
+                val vib = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                vib.vibrate(VibrationEffect.createOneShot(18, VibrationEffect.DEFAULT_AMPLITUDE))
+            } catch (e: Exception) { }
+        }
+    }
+
+    private fun drawRhythm(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val s = Songs.list[songIdx]
+        background(c, Color.rgb(30, 12, 58), Color.rgb(84, 26, 96))
+        val t = songTime()
+        val duration = s.bars * 4.0 * 60.0 / s.bpm
+        // faisceaux de scène
+        val now = SystemClock.elapsedRealtime()
+        for (i in 0 until 5) {
+            val ang = sin(now / 600.0 + i * 1.7) * 0.35
+            val col = intArrayOf(Color.rgb(255,126,182), Color.rgb(126,200,255), Color.rgb(255,217,61), Color.rgb(179,136,255), Color.rgb(94,234,190))[i]
+            paint.color = Color.argb(if (feverOn) 70 else 38, Color.red(col), Color.green(col), Color.blue(col))
+            val p = Path()
+            val sx = w * (0.1f + i * 0.2f)
+            p.moveTo(sx, 0f)
+            p.lineTo(sx + (ang * h).toFloat() - 40 * u(), h * 0.62f)
+            p.lineTo(sx + (ang * h).toFloat() + 40 * u(), h * 0.62f)
+            p.close(); c.drawPath(p, paint)
+        }
+        // idol qui danse + copines
+        val beatPhase = if (t > 0) abs(sin(t * s.bpm / 60.0 * PI)).toFloat() else 0f
+        val pose = if (now - poseAt < 260) poseLane else (now / 380 % 4).toInt()
+        drawIdol(c, w * 0.16f, h * 0.13f, u() * 0.62f, 4, 1, 1, 1, (pose + 1) % 4, -beatPhase * 7 * u())
+        drawIdol(c, w * 0.84f, h * 0.13f, u() * 0.62f, 3, 3, 3, 2, (pose + 3) % 4, -beatPhase * 7 * u())
+        drawIdol(c, w * 0.50f, h * 0.11f, u() * 0.85f, hairColor, hairStyle, outfitIdx, skin, pose, -beatPhase * 9 * u())
+        // public lightsticks
+        for (i in 0 until 14) {
+            val lx = w * (0.04f + i * 0.07f)
+            val ly = h * 0.965f + (sin(now / 240.0 + i * 1.3) * 5 * u()).toFloat()
+            paint.strokeWidth = 3 * u(); paint.style = Paint.Style.STROKE; paint.color = Color.argb(180, 255, 255, 255)
+            c.drawLine(lx, ly + 22 * u(), lx, ly, paint)
+            paint.style = Paint.Style.FILL
+            star(c, lx, ly - 6 * u(), 8 * u(), intArrayOf(Color.rgb(255,126,182), Color.rgb(126,200,255), Color.rgb(255,217,61))[i % 3])
+        }
+        // HUD
+        textFit(c, s.title, w / 2, 30 * u(), w - 120 * u(), 19 * u(), Color.WHITE)
+        text(c, "Score $score", 16 * u(), 30 * u(), 17 * u(), Color.rgb(255, 217, 61), true)
+        if (combo >= 2) textFit(c, "$combo COMBO", w / 2, h * 0.335f, w - 60 * u(), 30 * u(), if (feverOn) Color.rgb(255, 170, 60) else Color.WHITE)
+        if (now - judgeAt < 650 && judgeText.isNotEmpty()) {
+            textFit(c, judgeText, w / 2, h * 0.375f, w - 60 * u(), 24 * u(), judgeColor)
+        }
+        // jauge fièvre
+        rr(c, 16 * u(), 42 * u(), w - 32 * u(), 10 * u(), 5 * u(), Color.argb(80, 255, 255, 255))
+        rr(c, 16 * u(), 42 * u(), (w - 32 * u()) * fever, 10 * u(), 5 * u(), if (feverOn) Color.rgb(255, 140, 40) else Color.rgb(255, 126, 182))
+        btn(c, "quitstage", w - 64 * u(), 58 * u(), 50 * u(), 40 * u(), "✕", Color.argb(110, 255, 255, 255), Color.rgb(90, 40, 120))
+
+        // pistes
+        val laneTop = h * 0.40f; val targetY = h * 0.80f; val laneW = w / 4f
+        val laneColors = intArrayOf(Color.rgb(255,126,182), Color.rgb(126,200,255), Color.rgb(94,234,190), Color.rgb(255,217,61))
+        for (lane in 0 until 4) {
+            val x = lane * laneW
+            paint.color = Color.argb(if (now - laneFlash[lane] < 140) 90 else 34, Color.red(laneColors[lane]), Color.green(laneColors[lane]), Color.blue(laneColors[lane]))
+            c.drawRect(x + 3 * u(), laneTop, x + laneW - 3 * u(), h * 0.93f, paint)
+            // cible cœur
+            val pulse = 1f + beatPhase * 0.15f
+            heart(c, x + laneW / 2, targetY, 20 * u() * pulse, laneColors[lane])
+            heart(c, x + laneW / 2, targetY, 11 * u() * pulse, Color.WHITE)
+            buttons.add(Btn("lane$lane", RectF(x, laneTop, x + laneW, h * 0.95f)))
+        }
+        // notes
+        val approach = 1.55
+        for (n in notes) {
+            if (n.judged) continue
+            val dtNote = n.time - t
+            if (dtNote < -0.16) {
+                n.judged = true; misses++; combo = 0; fever = max(0f, fever - 0.12f)
+                if (fever < 0.35f) feverOn = false
+                judgeText = "Raté…"; judgeColor = Color.rgb(200, 190, 220); judgeAt = now
+                continue
+            }
+            if (dtNote > approach) continue
+            val frac = 1f - (dtNote / approach).toFloat()
+            val y = laneTop + frac * (targetY - laneTop)
+            val x = n.lane * laneW + laneW / 2
+            val sz = (13 + frac * 11) * u()
+            paint.color = Color.argb(90, 255, 255, 255)
+            c.drawCircle(x, y, sz * 1.25f, paint)
+            heart(c, x, y, sz, laneColors[n.lane])
+            star(c, x, y - sz * 0.1f, sz * 0.42f, Color.WHITE)
+        }
+        // compte à rebours / progression
+        if (t < 0) {
+            val count = ceilCount(-t)
+            textFit(c, count, w / 2, h * 0.60f, w - 80 * u(), 64 * u(), Color.WHITE)
+        } else {
+            rr(c, 16 * u(), h * 0.935f, w - 32 * u(), 7 * u(), 4 * u(), Color.argb(70, 255, 255, 255))
+            rr(c, 16 * u(), h * 0.935f, (w - 32 * u()) * min(1f, (t / duration).toFloat()), 7 * u(), 4 * u(), s.color)
+        }
+        if (t > duration + 0.8 && !resultDone) finishSong()
+    }
+
+    private fun ceilCount(v: Double): String = when {
+        v > 1.2 -> "3"
+        v > 0.6 -> "2"
+        v > 0.05 -> "1"
+        else -> "GO !"
+    }
+
+    private fun finishSong() {
+        resultDone = true
+        music.stop()
+        plays++
+        val total = max(1, perfects + goods + misses)
+        val ratio = (perfects * 1.0 + goods * 0.55) / total
+        resultGrade = when {
+            ratio >= 0.92 -> "S 👑"; ratio >= 0.80 -> "A 🌟"; ratio >= 0.62 -> "B ✨"; ratio >= 0.42 -> "C 💗"; else -> "D 🌱"
+        }
+        val statBonus = (vocal + dance + charisma + style) / 8
+        resultCoins = 40 + (ratio * 160).toInt() + songIdx * 30
+        resultFans = ((ratio * ratio) * (220 + songIdx * 260) + statBonus * ratio).toInt().coerceAtLeast(5)
+        coins += resultCoins; fans += resultFans; xp += 25 + songIdx * 15
+        mood = min(100, mood + 8)
+        if (score > bestScores[songIdx]) bestScores[songIdx] = score
+        screen = Screen.RESULT
+        Sfx.sparkle(); Sfx.coin()
+        save()
+    }
+
+    private fun drawResult(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        background(c, Color.rgb(255, 183, 213), Color.rgb(150, 110, 230))
+        val now = SystemClock.elapsedRealtime()
+        if (now % 900 < 30) burst(w * (0.2f + Random.nextFloat() * 0.6f), h * 0.30f, Color.rgb(255, 217, 61))
+        rr(c, 24 * u(), 60 * u(), w - 48 * u(), h * 0.62f, 28 * u(), Color.argb(232, 255, 255, 255))
+        textFit(c, "Bravo ${STAGE_NAMES[nameIdx]} ! 🎉", w / 2, 112 * u(), w - 80 * u(), 30 * u(), Color.rgb(200, 60, 140))
+        drawIdol(c, w / 2, 150 * u(), u() * 0.95f, hairColor, hairStyle, outfitIdx, skin, (now / 400 % 4).toInt(), (sin(now / 260.0) * 6 * u()).toFloat())
+        textFit(c, "Note : $resultGrade", w / 2, 300 * u(), w - 80 * u(), 34 * u(), Color.rgb(255, 150, 30))
+        textFit(c, "Score $score · Combo max $maxCombo", w / 2, 340 * u(), w - 70 * u(), 19 * u(), Color.rgb(90, 45, 120))
+        textFit(c, "Parfaits $perfects · Biens $goods · Ratés $misses", w / 2, 368 * u(), w - 70 * u(), 16 * u(), Color.rgb(130, 90, 160), false)
+        textFit(c, "+$resultFans fans ❤    +$resultCoins pièces 🪙", w / 2, 404 * u(), w - 70 * u(), 20 * u(), Color.rgb(200, 60, 140))
+        textFit(c, rank(), w / 2, 436 * u(), w - 70 * u(), 17 * u(), Color.rgb(120, 80, 160), false)
+        btn(c, "again", w * 0.16f, h * 0.72f, w * 0.68f, 58 * u(), "↻ REJOUER", Color.rgb(255, 105, 160))
+        btn(c, "hub", w * 0.16f, h * 0.72f + 72 * u(), w * 0.68f, 54 * u(), "Retour au studio", Color.rgb(122, 82, 200))
+    }
+
+    private fun drawWardrobe(c: Canvas) {
+        val w = width.toFloat()
+        background(c, Color.rgb(255, 214, 232), Color.rgb(186, 200, 255))
+        header(c, "Garde-robe 👗")
+        val now = SystemClock.elapsedRealtime()
+        rr(c, 16 * u(), 72 * u(), w - 32 * u(), 178 * u(), 24 * u(), Color.argb(220, 255, 255, 255))
+        drawIdol(c, w / 2, 108 * u(), u() * 0.82f, hairColor, hairStyle, outfitIdx, skin, (now / 500 % 4).toInt(), (sin(now / 320.0) * 4 * u()).toFloat())
+        textFit(c, OUTFITS[outfitIdx].name, w / 2, 238 * u(), w - 80 * u(), 18 * u(), Color.rgb(150, 40, 110))
+        // couleurs de cheveux
+        text(c, "Cheveux", 20 * u(), 282 * u(), 16 * u(), Color.rgb(90, 40, 120), true)
+        HAIR_COLORS.forEachIndexed { i, col ->
+            val x = 20 * u() + i * ((w - 40 * u()) / 8)
+            paint.color = col
+            c.drawCircle(x + 18 * u(), 312 * u(), 17 * u(), paint)
+            if (i == hairColor) {
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 3.5f * u(); paint.color = Color.WHITE
+                c.drawCircle(x + 18 * u(), 312 * u(), 20 * u(), paint)
+                paint.style = Paint.Style.FILL
+            }
+            buttons.add(Btn("hair$i", RectF(x, 288 * u(), x + 40 * u(), 336 * u())))
+        }
+        btn(c, "hairstyle+", 20 * u(), 344 * u(), w - 40 * u(), 48 * u(), "Coiffure : ${HAIR_STYLES[hairStyle]}  ›", Color.rgb(179, 136, 255))
+        // tenues
+        val bw = (w - 48 * u()) / 2
+        OUTFITS.forEachIndexed { i, o ->
+            val x = 16 * u() + (i % 2) * (bw + 16 * u())
+            val y = 406 * u() + (i / 2) * 66 * u()
+            val owned = ownedOutfits.contains(i)
+            val label = when {
+                i == outfitIdx -> "✓ ${o.name}"
+                owned -> o.name
+                else -> "${o.name} · 🪙${o.price}"
+            }
+            btn(c, "outfit$i", x, y, bw, 56 * u(), label, if (i == outfitIdx) Color.rgb(255, 105, 160) else o.top, if (i == outfitIdx) Color.WHITE else Color.rgb(70, 35, 100))
+        }
+    }
+
+    private fun rarityColor(r: String): Int = when (r) {
+        "Légendaire" -> Color.rgb(255, 180, 20)
+        "Épique" -> Color.rgb(179, 136, 255)
+        "Rare" -> Color.rgb(90, 170, 255)
+        else -> Color.rgb(255, 150, 200)
+    }
+
+    private fun drawPhotocard(c: Canvas, x: Float, y: Float, w: Float, h: Float, idx: Int, owned: Boolean) {
+        val def = CARDS[idx]
+        rr(c, x, y, w, h, 14 * u(), Color.WHITE)
+        rr(c, x + 4 * u(), y + 4 * u(), w - 8 * u(), h - 8 * u(), 11 * u(), if (owned) Color.rgb(255, 235, 246) else Color.rgb(225, 220, 235))
+        if (owned) {
+            drawIdol(c, x + w / 2, y + h * 0.30f, u() * (w / 150f), def.hair, def.style, def.outfit, def.skin, idx % 4, 0f)
+            textFit(c, def.member, x + w / 2, y + h - 30 * u(), w - 10 * u(), 16 * u(), Color.rgb(120, 45, 120))
+            textFit(c, def.role, x + w / 2, y + h - 12 * u(), w - 10 * u(), 12 * u(), Color.rgb(150, 110, 170), false)
+            star(c, x + w - 14 * u(), y + 16 * u(), 9 * u(), rarityColor(def.rarity))
+            if (cardCounts[idx] > 1) text(c, "x${cardCounts[idx]}", x + 8 * u(), y + 20 * u(), 14 * u(), Color.rgb(200, 60, 140), true)
+        } else {
+            textFit(c, "?", x + w / 2, y + h * 0.55f, w - 16 * u(), 44 * u(), Color.rgb(170, 155, 195))
+            textFit(c, def.rarity, x + w / 2, y + h - 14 * u(), w - 10 * u(), 12 * u(), rarityColor(def.rarity))
+        }
+    }
+
+    private fun drawCards(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        background(c, Color.rgb(64, 28, 96), Color.rgb(140, 60, 130))
+        header(c, "Photocards 🃏")
+        val ownedCount = cardCounts.count { it > 0 }
+        textFit(c, "Collection : $ownedCount / ${CARDS.size} cartes", w / 2, 84 * u(), w - 40 * u(), 17 * u(), Color.rgb(255, 220, 240))
+        val cols = 4
+        val cw = (w - 68 * u()) / cols
+        val ch = cw * 1.42f
+        CARDS.forEachIndexed { i, _ ->
+            val x = 16 * u() + (i % cols) * (cw + 12 * u())
+            val y = 98 * u() + (i / cols) * (ch + 12 * u())
+            drawPhotocard(c, x, y, cw, ch, i, cardCounts[i] > 0)
+        }
+        btn(c, "pull", w * 0.14f, h - 92 * u(), w * 0.72f, 60 * u(), "✨ OUVRIR UN PAQUET · 🪙80", Color.rgb(255, 105, 160))
+    }
+
+    private data class Quest(val label: String, val target: Int, val reward: Int, val progress: () -> Int)
+    private fun quests(): List<Quest> = listOf(
+        Quest("Monter sur scène 1 fois", 1, 80) { plays },
+        Quest("Monter sur scène 10 fois", 10, 300) { plays },
+        Quest("Atteindre 600 fans (débuts !)", 600, 200) { fans },
+        Quest("Atteindre 3 500 fans", 3500, 600) { fans },
+        Quest("Atteindre 15 000 fans", 15000, 1500) { fans },
+        Quest("S'entraîner 15 fois", 15, 250) { activities },
+        Quest("Ouvrir 5 paquets de cartes", 5, 250) { pulls },
+        Quest("Collectionner 8 photocards", 8, 800) { cardCounts.count { it > 0 } },
+        Quest("Posséder 4 tenues", 4, 500) { ownedOutfits.size },
+        Quest("Jouer jusqu'au jour 7", 7, 400) { day }
+    )
+
+    private fun drawQuests(c: Canvas) {
+        val w = width.toFloat()
+        background(c, Color.rgb(255, 232, 214), Color.rgb(196, 181, 255))
+        header(c, "Missions 🎯")
+        var y = 78 * u()
+        quests().forEachIndexed { i, q ->
+            val prog = min(q.progress(), q.target)
+            val done = q.progress() >= q.target
+            val claimed = claimedQuests.contains(i)
+            rr(c, 16 * u(), y, w - 32 * u(), 56 * u(), 16 * u(), Color.argb(225, 255, 255, 255))
+            textFit(c, q.label, 28 * u() + (w - 190 * u()) / 2, y + 24 * u(), w - 190 * u(), 15 * u(), Color.rgb(90, 45, 120))
+            rr(c, 28 * u(), y + 34 * u(), w - 190 * u(), 10 * u(), 5 * u(), Color.argb(80, 160, 130, 200))
+            rr(c, 28 * u(), y + 34 * u(), (w - 190 * u()) * prog / q.target.toFloat(), 10 * u(), 5 * u(), Color.rgb(255, 126, 182))
+            when {
+                claimed -> textFit(c, "✓ Fait", w - 70 * u(), y + 35 * u(), 96 * u(), 16 * u(), Color.rgb(90, 170, 110))
+                done -> btn(c, "quest$i", w - 122 * u(), y + 8 * u(), 96 * u(), 40 * u(), "🪙${q.reward}", Color.rgb(255, 170, 40))
+                else -> textFit(c, "🪙${q.reward}", w - 70 * u(), y + 35 * u(), 96 * u(), 16 * u(), Color.rgb(170, 140, 190))
+            }
+            y += 64 * u()
+        }
+    }
+
+    private fun drawJukebox(c: Canvas) {
+        val w = width.toFloat()
+        background(c, Color.rgb(30, 20, 70), Color.rgb(100, 40, 110))
+        header(c, "Mes musiques ♪")
+        textFit(c, "Des chansons originales, rien que pour toi", w / 2, 84 * u(), w - 40 * u(), 15 * u(), Color.rgb(255, 220, 240), false)
+        var y = 104 * u()
+        Songs.list.forEachIndexed { i, s ->
+            val locked = fans < s.unlockFans
+            rr(c, 16 * u(), y, w - 32 * u(), 96 * u(), 20 * u(), Color.argb(225, 255, 255, 255))
+            paint.color = s.color
+            c.drawCircle(56 * u(), y + 48 * u(), 30 * u(), paint)
+            textFit(c, if (jukeboxSong == i) "⏸" else "▶", 56 * u(), y + 57 * u(), 44 * u(), 24 * u(), Color.WHITE)
+            buttons.add(Btn("juke$i", RectF(20 * u(), y + 8 * u(), 96 * u(), y + 88 * u())))
+            text(c, s.title, 102 * u(), y + 38 * u(), 20 * u(), Color.rgb(90, 35, 120), true)
+            textFit(c, if (locked) "🔒 Débloquée à ${s.unlockFans} fans" else s.subtitle, 102 * u() + (w - 220 * u()) / 2, y + 64 * u(), w - 220 * u(), 14 * u(), Color.rgb(130, 100, 160), false)
+            y += 110 * u()
+        }
+        btn(c, "sound", w * 0.24f, y + 8 * u(), w * 0.52f, 52 * u(), if (soundOn) "♪ Son : OUI" else "♪ Son : NON", Color.rgb(122, 82, 200))
+    }
+
+    private fun drawHelp(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        background(c, Color.rgb(255, 214, 232), Color.rgb(196, 181, 255))
+        header(c, "Comment jouer ?")
+        rr(c, 20 * u(), 80 * u(), w - 40 * u(), h - 190 * u(), 24 * u(), Color.argb(235, 255, 255, 255))
+        var y = 126 * u()
+        val lines = listOf(
+            "🌱 Tu commences stagiaire dans une agence K-pop.",
+            "🎤 Chaque jour, utilise ton énergie : cours de chant, danse, mode, fans… tes stats montent !",
+            "🎵 Sur scène, touche les cœurs quand les notes arrivent dessus. Enchaîne les combos pour la FIÈVRE x2 !",
+            "❤ Plus tu chantes bien, plus tu gagnes de fans. Débloque de nouvelles chansons et deviens une star.",
+            "👗 Achète des tenues, collectionne les photocards de tes copines du groupe.",
+            "🌙 Quand tu es fatiguée, dors : un nouveau jour commence, avec parfois une surprise !",
+            "💗 Ici, pas de méchants : que de la musique, de l'amitié et des paillettes."
+        )
+        for (line in lines) {
+            y = wrap(c, line, w / 2, y, w - 84 * u(), 17 * u(), Color.rgb(90, 45, 120)) + 16 * u()
+        }
+        btn(c, "back", w * 0.24f, h - 88 * u(), w * 0.52f, 54 * u(), "J'ai compris !", Color.rgb(255, 105, 160))
+    }
+
+    private fun drawPopup(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        paint.color = Color.argb(150, 40, 15, 70)
+        c.drawRect(0f, 0f, w, h, paint)
+        if (popupCard >= 0) {
+            val cw = w * 0.52f; val ch = cw * 1.42f
+            drawPhotocard(c, w / 2 - cw / 2, h * 0.20f, cw, ch, popupCard, true)
+            textFit(c, "${CARDS[popupCard].rarity} !", w / 2, h * 0.20f + ch + 40 * u(), w - 60 * u(), 26 * u(), rarityColor(CARDS[popupCard].rarity))
+            wrap(c, popup ?: "", w / 2, h * 0.20f + ch + 74 * u(), w - 70 * u(), 17 * u(), Color.WHITE)
+            btn(c, "popok", w * 0.28f, h * 0.20f + ch + 118 * u(), w * 0.44f, 54 * u(), "Super ! 💗", Color.rgb(255, 105, 160))
+        } else {
+            rr(c, 36 * u(), h * 0.34f, w - 72 * u(), 210 * u(), 26 * u(), Color.WHITE)
+            star(c, w / 2, h * 0.34f + 42 * u(), 20 * u(), Color.rgb(255, 193, 7))
+            wrap(c, popup ?: "", w / 2, h * 0.34f + 92 * u(), w - 120 * u(), 18 * u(), Color.rgb(90, 45, 120))
+            btn(c, "popok", w * 0.28f, h * 0.34f + 142 * u(), w * 0.44f, 52 * u(), "OK 💗", Color.rgb(255, 105, 160))
+        }
+    }
+
+    private fun drawEvent(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val ev = events[pendingEvent]
+        paint.color = Color.argb(150, 40, 15, 70)
+        c.drawRect(0f, 0f, w, h, paint)
+        rr(c, 30 * u(), h * 0.30f, w - 60 * u(), 270 * u(), 26 * u(), Color.WHITE)
+        textFit(c, "✨ Petit événement ✨", w / 2, h * 0.30f + 42 * u(), w - 100 * u(), 20 * u(), Color.rgb(200, 60, 140))
+        wrap(c, ev.first, w / 2, h * 0.30f + 84 * u(), w - 110 * u(), 18 * u(), Color.rgb(90, 45, 120))
+        btn(c, "event0", 52 * u(), h * 0.30f + 140 * u(), w - 104 * u(), 52 * u(), ev.second, Color.rgb(255, 105, 160))
+        btn(c, "event1", 52 * u(), h * 0.30f + 202 * u(), w - 104 * u(), 52 * u(), ev.third, Color.rgb(126, 170, 255))
+    }
+
+    // ----- Actions -----
+    private fun cycle(cur: Int, delta: Int, size: Int): Int = ((cur + delta) % size + size) % size
+
+    private fun activity(id: String) {
+        if (id == "act_rest") {
+            if (mood >= 100) { popup = "Tu es déjà en pleine forme ! 🌞"; return }
+            mood = min(100, mood + 25); activities++
+            popup = "Un bubble tea, un câlin au chat, et ça repart ! 🧋 Humeur +25"
+            Sfx.sparkle(); save(); return
+        }
+        if (energy <= 0) { popup = "Tu n'as plus d'énergie aujourd'hui. Dors pour récupérer 🌙"; return }
+        energy -= 1; activities++; xp += 12
+        val gain = 3 + Random.nextInt(4) + if (mood >= 70) 2 else 0
+        popup = when (id) {
+            "act_vocal" -> { vocal += gain; "Cours de chant : ta voix devient plus claire ! 🎤 Chant +$gain" }
+            "act_dance" -> { dance += gain; "Chorégraphie répétée jusqu'à la perfection ! 💃 Danse +$gain" }
+            "act_style" -> { style += gain; "Essayage de tenues avec la styliste ! 👗 Style +$gain" }
+            "act_fans" -> { charisma += gain; val f = 10 + charisma / 4; fans += f; "Fan meeting tout doux : +$f fans ❤ Charme +$gain" }
+            else -> { val f = 18 + charisma / 3; fans += f; val cn = 15 + Random.nextInt(25); coins += cn; "Ta vidéo danse devient virale ! 📱 +$f fans, +$cn pièces" }
+        }
+        mood = max(0, mood - 4)
+        Sfx.good()
+        save()
+        if (Random.nextFloat() < 0.28f) pendingEvent = Random.nextInt(events.size)
+    }
+
+    private fun resolveEvent(choice: Int) {
+        val idx = pendingEvent
+        pendingEvent = -1
+        popup = when (idx) {
+            0 -> if (choice == 0) { charisma += 3; mood = min(100, mood + 10); "Elle te serre fort dans ses bras. Charme +3, Humeur +10 💗" }
+                 else { dance += 3; mood = min(100, mood + 10); "Vous dansez en riant toutes les deux ! Danse +3 💃" }
+            1 -> if (choice == 0) { fans += 25; "Le fan est ravi, il montre ta réponse à tout le monde ! +25 fans ❤" }
+                 else { mood = min(100, mood + 15); "Le portrait te donne le sourire chaque matin. Humeur +15 🌞" }
+            2 -> if (choice == 0) { vocal += 4; fans += 40; "Solo réussi, toute l'école applaudit ! Chant +4, +40 fans 🎤" }
+                 else { vocal += 6; "La répétition paie : ta voix progresse fort. Chant +6 🎵" }
+            3 -> if (choice == 0) { vocal += 3; mood = min(100, mood + 8); "Concert improvisé dans le salon ! Chant +3 🎤" }
+                 else { dance += 4; "Nouvelle choré inventée sous la pluie ! Danse +4 💃" }
+            else -> if (choice == 0) { charisma += 4; fans += 35; "Ton sourire passe à la télé ! Charme +4, +35 fans 📺" }
+                    else { style += 3; charisma += 2; "Tu apprends plein de secrets de pro. Style +3, Charme +2 ✨" }
+        }
+        xp += 10
+        Sfx.sparkle()
+        save()
+    }
+
+    private fun handle(id: String) {
+        if (id.startsWith("lane")) { tapLane(id.removePrefix("lane").toInt()); return }
+        Sfx.blip(990.0, 70, 0.3f)
+        when {
+            id == "popok" -> { popup = null; popupCard = -1 }
+            id == "event0" -> resolveEvent(0)
+            id == "event1" -> resolveEvent(1)
+            id == "sound" -> {
+                soundOn = !soundOn; Sfx.soundEnabled = soundOn; save()
+                if (soundOn) startMenuMusic() else { music.stop(); jukeboxSong = -1 }
+            }
+            id == "help" -> screen = Screen.HELP
+            id == "create" -> { outfitIdx = 0; resetOnStart = false; screen = Screen.CREATE }
+            id == "newgame" -> { resetOnStart = true; screen = Screen.CREATE }
+            id == "continue" -> screen = Screen.HUB
+            id == "start" -> {
+                val fresh = !created || resetOnStart
+                created = true; resetOnStart = false
+                if (fresh) {
+                    day = 1; energy = 5; coins = 200; fans = 0; xp = 0; mood = 80
+                    vocal = 10; dance = 10; charisma = 10; style = 10
+                    ownedOutfits = mutableSetOf(0, 1); cardCounts = IntArray(CARDS.size)
+                    bestScores = IntArray(Songs.list.size); plays = 0; pulls = 0; activities = 0
+                    claimedQuests = mutableSetOf()
+                }
+                ownedOutfits.add(outfitIdx)
+                screen = Screen.HUB
+                popup = "Bienvenue chez ${GROUP_NAMES[groupIdx]}, ${STAGE_NAMES[nameIdx]} ! Entraîne-toi chaque jour et monte sur scène pour gagner des fans 🌟"
+                Sfx.sparkle(); save()
+            }
+            id == "back" -> {
+                screen = when (screen) {
+                    Screen.CREATE -> Screen.TITLE
+                    Screen.HELP -> if (created) Screen.HUB else Screen.TITLE
+                    else -> Screen.HUB
+                }
+                if (screen == Screen.HUB && jukeboxSong >= 0) { jukeboxSong = -1; startMenuMusic() }
+            }
+            id == "title" -> screen = Screen.TITLE
+            id == "hub" -> { screen = Screen.HUB; startMenuMusic() }
+            id == "stage" -> screen = Screen.STAGE_SELECT
+            id == "quitstage" -> { music.stop(); screen = Screen.STAGE_SELECT; startMenuMusic() }
+            id == "again" -> startSong(songIdx)
+            id == "wardrobe" -> screen = Screen.WARDROBE
+            id == "cards" -> screen = Screen.CARDS
+            id == "quests" -> screen = Screen.QUESTS
+            id == "jukebox" -> screen = Screen.JUKEBOX
+            id == "sleep" -> {
+                day++; energy = 5; mood = min(100, mood + 30)
+                val bonus = 30 + fans / 200
+                coins += bonus
+                popup = "Jour $day 🌞 Tu te réveilles en forme ! Bonus du matin : +$bonus pièces. ${rank()}"
+                Sfx.sparkle(); save()
+            }
+            id.startsWith("act_") -> activity(id)
+            id.startsWith("play") -> startSong(id.removePrefix("play").toInt())
+            id.startsWith("locked") -> {
+                val i = id.removePrefix("locked").toInt()
+                popup = "« ${Songs.list[i].title} » se débloque à ${Songs.list[i].unlockFans} fans. Encore ${Songs.list[i].unlockFans - fans} fans à gagner ❤"
+            }
+            id.startsWith("juke") -> {
+                val i = id.removePrefix("juke").toInt()
+                if (fans < Songs.list[i].unlockFans) {
+                    popup = "Cette chanson se débloque à ${Songs.list[i].unlockFans} fans ❤"
+                } else if (jukeboxSong == i) {
+                    jukeboxSong = -1; startMenuMusic()
+                } else {
+                    jukeboxSong = i
+                    if (soundOn) { music.volume = 0.9f; music.start(Songs.list[i], SystemClock.elapsedRealtime(), true) }
+                }
+            }
+            id.startsWith("outfit") && id.length == 7 -> {
+                val i = id.removePrefix("outfit").toInt()
+                if (ownedOutfits.contains(i)) { outfitIdx = i; Sfx.sparkle() }
+                else if (coins >= OUTFITS[i].price) {
+                    coins -= OUTFITS[i].price; ownedOutfits.add(i); outfitIdx = i; style += 2
+                    popup = "Nouvelle tenue « ${OUTFITS[i].name} » ! Tu es magnifique 👗 Style +2"
+                    Sfx.coin()
+                } else popup = "Il te faut ${OUTFITS[i].price} pièces pour « ${OUTFITS[i].name} ». Monte sur scène pour en gagner 🪙"
+                save()
+            }
+            id.startsWith("hair") && id.length == 5 -> { hairColor = id.removePrefix("hair").toInt(); save() }
+            id == "hairstyle+" -> { hairStyle = cycle(hairStyle, 1, HAIR_STYLES.size); save() }
+            id == "pull" -> {
+                if (coins < 80) { popup = "Un paquet coûte 80 pièces. Monte sur scène pour en gagner 🪙" }
+                else {
+                    coins -= 80; pulls++
+                    val roll = Random.nextFloat()
+                    val pool = when {
+                        roll < 0.06f -> CARDS.indices.filter { CARDS[it].rarity == "Légendaire" }
+                        roll < 0.22f -> CARDS.indices.filter { CARDS[it].rarity == "Épique" }
+                        roll < 0.50f -> CARDS.indices.filter { CARDS[it].rarity == "Rare" }
+                        else -> CARDS.indices.filter { CARDS[it].rarity == "Commune" }
+                    }
+                    val idx = pool[Random.nextInt(pool.size)]
+                    val dup = cardCounts[idx] > 0
+                    cardCounts[idx]++
+                    if (dup) coins += 30
+                    popupCard = idx
+                    popup = if (dup) "Tu avais déjà ${CARDS[idx].member} : +30 pièces en échange 🪙"
+                            else "Nouvelle photocard de ${CARDS[idx].member}, ${CARDS[idx].role} du groupe ! 💗"
+                    Sfx.sparkle(); save()
+                }
+            }
+            id.startsWith("quest") -> {
+                val i = id.removePrefix("quest").toInt()
+                val q = quests()[i]
+                if (!claimedQuests.contains(i) && q.progress() >= q.target) {
+                    claimedQuests.add(i); coins += q.reward
+                    popup = "Mission accomplie ! +${q.reward} pièces 🎯"
+                    Sfx.coin(); save()
+                }
+            }
+            // options création
+            id == "name+" -> nameIdx = cycle(nameIdx, 1, STAGE_NAMES.size)
+            id == "name-" -> nameIdx = cycle(nameIdx, -1, STAGE_NAMES.size)
+            id == "group+" -> groupIdx = cycle(groupIdx, 1, GROUP_NAMES.size)
+            id == "group-" -> groupIdx = cycle(groupIdx, -1, GROUP_NAMES.size)
+            id == "concept+" -> conceptIdx = cycle(conceptIdx, 1, CONCEPTS.size)
+            id == "concept-" -> conceptIdx = cycle(conceptIdx, -1, CONCEPTS.size)
+            id == "hairc+" -> hairColor = cycle(hairColor, 1, HAIR_COLORS.size)
+            id == "hairc-" -> hairColor = cycle(hairColor, -1, HAIR_COLORS.size)
+            id == "hairstyle-" -> hairStyle = cycle(hairStyle, -1, HAIR_STYLES.size)
+            id == "skin+" -> skin = cycle(skin, 1, SKINS.size)
+            id == "skin-" -> skin = cycle(skin, -1, SKINS.size)
+            id == "outfit+" -> outfitIdx = cycle(outfitIdx, 1, 2)
+            id == "outfit-" -> outfitIdx = cycle(outfitIdx, -1, 2)
+        }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val action = event.actionMasked
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+            val idx = event.actionIndex
+            val x = event.getX(idx); val y = event.getY(idx)
+            val candidates = buttons.reversed()
+            for (b in candidates) {
+                if (b.r.contains(x, y)) {
+                    if (pendingEvent >= 0 && !b.id.startsWith("event")) continue
+                    if (popup != null && b.id != "popok") continue
+                    handle(b.id)
+                    break
+                }
+            }
+            invalidate()
+        }
+        return true
+    }
+}
