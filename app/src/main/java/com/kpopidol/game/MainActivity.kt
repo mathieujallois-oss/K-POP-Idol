@@ -2,12 +2,20 @@ package com.kpopidol.game
 
 import android.Manifest
 import android.app.Activity
+import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.content.pm.PackageManager
@@ -16,15 +24,19 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
+import android.media.ExifInterface
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
 import android.media.AudioTrack
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.provider.MediaStore
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -143,6 +155,9 @@ val EYE_COLOR_NAMES = listOf("Noir", "Marron", "Bleu", "Violet", "Vert", "Rose")
 val BLUSH_STYLES = listOf("Rose", "Pêche", "Paillettes", "Aucun")
 val MOUTH_STYLES = listOf("Petit o", "Sourire", "Grand sourire", "Cœur")
 val FACE_MARKS = listOf("Aucune", "Rousseur", "Grain de beauté", "Étoile joue")
+val PHOTO_FILTERS = listOf("Bonbon", "Néon", "Cristal", "Star")
+val PHOTO_ACCESSORIES = listOf("Couronne", "Nœud", "Étoiles", "Micro")
+val PHOTO_BGS = listOf("Scène rose", "Néon violet", "Ciel bonbon", "Nuit dorée")
 
 data class CardDef(val member: String, val role: String, val rarity: String, val hair: Int, val style: Int, val outfit: Int, val skin: Int)
 val CARDS = listOf(
@@ -431,6 +446,18 @@ class MainActivity : Activity() {
         if (requestCode == 77) {
             game.onMicPermission(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
         }
+        if (requestCode == 83) {
+            game.onPhotoSavePermission(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
+        }
+    }
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK) return
+        when (requestCode) {
+            81 -> data?.data?.let { game.onPhotoUri(it) }
+            82 -> (data?.extras?.get("data") as? Bitmap)?.let { game.onPhotoBitmap(it) }
+        }
     }
     override fun onResume() { super.onResume(); game.onResume() }
     override fun onPause() { super.onPause(); game.onPause() }
@@ -440,7 +467,7 @@ class MainActivity : Activity() {
 
 // ---------- Jeu ----------
 
-enum class Screen { TITLE, CREATE, HUB, STAGE_SELECT, RHYTHM, RESULT, WARDROBE, CARDS, QUESTS, JUKEBOX, HELP, MINIGAMES, MINI_PLAY, KARAOKE }
+enum class Screen { TITLE, CREATE, HUB, STAGE_SELECT, RHYTHM, RESULT, WARDROBE, CARDS, QUESTS, JUKEBOX, HELP, MINIGAMES, MINI_PLAY, KARAOKE, PHOTO }
 
 data class Btn(val id: String, val r: RectF)
 data class RNote(val time: Double, val lane: Int, var judged: Boolean = false, var hit: Boolean = false)
@@ -484,7 +511,7 @@ class GameView(ctx: Context) : View(ctx) {
     private var pressedAt = 0L
     private var resetOnStart = false
     // Mini-jeux
-    private var miniPlays = 0; private var miniWins = 0
+    private var miniPlays = 0; private var miniWins = 0; private var idolPoints = 0
     private var bestMini = IntArray(10)
     private var miniIdx = 0; private var miniScore = 0; private var miniRound = 0
     private var miniDone = false; private var miniMessage = ""
@@ -566,6 +593,10 @@ class GameView(ctx: Context) : View(ctx) {
     private var karaJudge: VoiceJudge? = null
     private var karaRewarded = false
     private val voicePlayer = VoicePlayer()
+    // Studio photo idol : transformation locale, aucune photo envoyée ni sauvegardée automatiquement.
+    private var photoBitmap: Bitmap? = null
+    private var photoFilter = 0; private var photoAccessory = 0; private var photoBg = 0
+    private var photoMessage = ""
 
     private val events = listOf(
         Triple("Ta copine du groupe a le trac avant le cours de danse.", "L'encourager ♥", "Danser avec elle"),
@@ -607,6 +638,7 @@ class GameView(ctx: Context) : View(ctx) {
             Screen.RHYTHM -> { music.stop(); screen = Screen.STAGE_SELECT; startMenuMusic(); true }
             Screen.MINI_PLAY -> { screen = Screen.MINIGAMES; true }
             Screen.KARAOKE -> { closeKaraoke(); true }
+            Screen.PHOTO -> { screen = Screen.HUB; true }
             else -> { screen = if (created) Screen.HUB else Screen.TITLE; true }
         }
     }
@@ -641,7 +673,7 @@ class GameView(ctx: Context) : View(ctx) {
             vocal = prefs.getInt("vocal", 10); dance = prefs.getInt("dance", 10)
             charisma = prefs.getInt("charisma", 10); style = prefs.getInt("style", 10)
             plays = prefs.getInt("plays", 0); pulls = prefs.getInt("pulls", 0); activities = prefs.getInt("activities", 0)
-            miniPlays = prefs.getInt("miniPlays", 0); miniWins = prefs.getInt("miniWins", 0)
+            miniPlays = prefs.getInt("miniPlays", 0); miniWins = prefs.getInt("miniWins", 0); idolPoints = prefs.getInt("idolPoints", 0)
             mathRightTotal = prefs.getInt("mathRight", 0); mathAnsweredTotal = prefs.getInt("mathAnswered", 0)
             tourRightTotal = prefs.getInt("tourRight", 0); tourAnsweredTotal = prefs.getInt("tourAnswered", 0)
             prefs.getString("bestMini", "")?.split(",")?.forEachIndexed { i, v -> if (i < bestMini.size) bestMini[i] = v.toIntOrNull() ?: 0 }
@@ -664,7 +696,7 @@ class GameView(ctx: Context) : View(ctx) {
                 .putInt("coins", coins).putInt("fans", fans).putInt("xp", xp).putInt("mood", mood)
                 .putInt("vocal", vocal).putInt("dance", dance).putInt("charisma", charisma).putInt("style", style)
                 .putInt("plays", plays).putInt("pulls", pulls).putInt("activities", activities)
-                .putInt("miniPlays", miniPlays).putInt("miniWins", miniWins)
+                .putInt("miniPlays", miniPlays).putInt("miniWins", miniWins).putInt("idolPoints", idolPoints)
                 .putInt("mathRight", mathRightTotal).putInt("mathAnswered", mathAnsweredTotal)
                 .putInt("tourRight", tourRightTotal).putInt("tourAnswered", tourAnsweredTotal)
                 .putString("bestMini", bestMini.joinToString(","))
@@ -968,6 +1000,7 @@ class GameView(ctx: Context) : View(ctx) {
             Screen.MINIGAMES -> drawMinigames(c)
             Screen.MINI_PLAY -> drawMiniPlay(c)
             Screen.KARAOKE -> drawKaraoke(c)
+            Screen.PHOTO -> drawPhoto(c)
         }
         drawParticles(c, dt)
         // File d'attente : le message d'abord (OK), puis l'événement.
@@ -1016,7 +1049,7 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "🎤 v2.0 VOIX JUSTE · nouveau filtre K-pop beau et juste · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "📸 v2.1 PHOTO IDOL · mini-jeux = points d'idol · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
@@ -1079,7 +1112,7 @@ class GameView(ctx: Context) : View(ctx) {
         drawIdol(c, 86 * u(), 78 * u(), u() * 0.78f, hairColor, hairStyle, outfitIdx, skin, (now / 500 % 4).toInt(), (sin(now / 320.0) * 4 * u()).toFloat(), eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
         textFit(c, "${STAGE_NAMES[nameIdx]}  ·  ${GROUP_NAMES[groupIdx]}", w / 2 + 42 * u(), 44 * u(), w - 190 * u(), 21 * u(), Color.rgb(150, 40, 110))
         textFit(c, "${rank()} · Niv. ${level()}", w / 2 + 42 * u(), 70 * u(), w - 190 * u(), 15 * u(), Color.rgb(120, 80, 160), false)
-        textFit(c, "Jour $day · ❤ $fans fans · 🪙 $coins", w / 2 + 42 * u(), 94 * u(), w - 190 * u(), 15 * u(), Color.rgb(120, 80, 160), false)
+        textFit(c, "Jour $day · ❤ $fans · 🪙 $coins · ⭐ $idolPoints pts", w / 2 + 42 * u(), 94 * u(), w - 190 * u(), 15 * u(), Color.rgb(120, 80, 160), false)
         // énergie + humeur
         text(c, "Énergie", 164 * u(), 122 * u(), 14 * u(), Color.rgb(90, 45, 120), true)
         for (i in 0 until 5) {
@@ -1125,9 +1158,10 @@ class GameView(ctx: Context) : View(ctx) {
             val y = 536 * u() + (i / 3) * 62 * u()
             btn(c, m.first, x, y, mw, 52 * u(), m.second, Color.rgb(122, 82, 200))
         }
-        val halfW = (w - 40 * u()) / 2
-        btn(c, "minigames", 16 * u(), 662 * u(), halfW, 56 * u(), "🎮 MINI-JEUX", Color.rgb(255, 170, 40), Color.WHITE, "10 jeux · école, tournée, pièces")
-        btn(c, "karaoke", 24 * u() + halfW, 662 * u(), halfW, 56 * u(), "🎤 CHANTER", Color.rgb(255, 105, 160), Color.WHITE, "Karaoké · filtre K-pop")
+        val thirdW = (w - 48 * u()) / 3
+        btn(c, "minigames", 16 * u(), 662 * u(), thirdW, 56 * u(), "🎮 MINI-JEUX", Color.rgb(255, 170, 40), Color.WHITE, "+points d'idol ⭐")
+        btn(c, "karaoke", 24 * u() + thirdW, 662 * u(), thirdW, 56 * u(), "🎤 CHANTER", Color.rgb(255, 105, 160), Color.WHITE, "Filtre K-pop")
+        btn(c, "photo", 32 * u() + thirdW * 2, 662 * u(), thirdW, 56 * u(), "📸 PHOTO IDOL", Color.rgb(122, 82, 200), Color.WHITE, "Selfie en star")
         if (energy == 0) {
             textFit(c, "Fatiguée ? Dors pour passer au jour suivant 🌙", w / 2, h - 14 * u(), w - 24 * u(), 14 * u(), Color.rgb(90, 40, 120))
         }
@@ -1455,7 +1489,8 @@ class GameView(ctx: Context) : View(ctx) {
         Quest("Jouer 10 mini-jeux", 10, 250) { miniPlays },
         Quest("Gagner 3 mini-jeux", 3, 400) { miniWins },
         Quest("Réussir 30 questions 🎓", 30, 350) { mathRightTotal },
-        Quest("Trouver 20 capitales 🌍", 20, 350) { tourRightTotal }
+        Quest("Trouver 20 capitales 🌍", 20, 350) { tourRightTotal },
+        Quest("Gagner 500 points d'idol ⭐", 500, 400) { idolPoints }
     )
 
     private fun drawQuests(c: Canvas) {
@@ -1467,16 +1502,16 @@ class GameView(ctx: Context) : View(ctx) {
             val prog = min(q.progress(), q.target)
             val done = q.progress() >= q.target
             val claimed = claimedQuests.contains(i)
-            rr(c, 16 * u(), y, w - 32 * u(), 44 * u(), 16 * u(), Color.argb(225, 255, 255, 255))
-            textFit(c, q.label, 28 * u() + (w - 190 * u()) / 2, y + 20 * u(), w - 190 * u(), 15 * u(), Color.rgb(90, 45, 120))
-            rr(c, 28 * u(), y + 27 * u(), w - 190 * u(), 8 * u(), 4 * u(), Color.argb(80, 160, 130, 200))
-            rr(c, 28 * u(), y + 27 * u(), (w - 190 * u()) * prog / q.target.toFloat(), 8 * u(), 4 * u(), Color.rgb(255, 126, 182))
+            rr(c, 16 * u(), y, w - 32 * u(), 40 * u(), 16 * u(), Color.argb(225, 255, 255, 255))
+            textFit(c, q.label, 28 * u() + (w - 190 * u()) / 2, y + 18 * u(), w - 190 * u(), 15 * u(), Color.rgb(90, 45, 120))
+            rr(c, 28 * u(), y + 24 * u(), w - 190 * u(), 8 * u(), 4 * u(), Color.argb(80, 160, 130, 200))
+            rr(c, 28 * u(), y + 24 * u(), (w - 190 * u()) * prog / q.target.toFloat(), 8 * u(), 4 * u(), Color.rgb(255, 126, 182))
             when {
-                claimed -> textFit(c, "✓ Fait", w - 70 * u(), y + 29 * u(), 96 * u(), 16 * u(), Color.rgb(90, 170, 110))
-                done -> btn(c, "quest$i", w - 122 * u(), y + 5 * u(), 96 * u(), 34 * u(), "🪙${q.reward}", Color.rgb(255, 170, 40))
-                else -> textFit(c, "🪙${q.reward}", w - 70 * u(), y + 29 * u(), 96 * u(), 16 * u(), Color.rgb(170, 140, 190))
+                claimed -> textFit(c, "✓ Fait", w - 70 * u(), y + 26 * u(), 96 * u(), 16 * u(), Color.rgb(90, 170, 110))
+                done -> btn(c, "quest$i", w - 122 * u(), y + 3 * u(), 96 * u(), 34 * u(), "🪙${q.reward}", Color.rgb(255, 170, 40))
+                else -> textFit(c, "🪙${q.reward}", w - 70 * u(), y + 26 * u(), 96 * u(), 16 * u(), Color.rgb(170, 140, 190))
             }
-            y += 49 * u()
+            y += 44 * u()
         }
     }
 
@@ -1517,6 +1552,8 @@ class GameView(ctx: Context) : View(ctx) {
             "🌍 Tournée mondiale : regarde les capitales sur la carte, elles disparaissent, puis touche le bon point pour le concert. Points, pièces et fans à chaque capitale retrouvée !",
             "🎓 École des stars : choisis ×, +, −, ÷, le mélange maths ou la culture générale. 10 questions, une astuce ou une explication après chaque réponse, des points, des pièces et des fans à gagner. Une idol intelligente brille encore plus !",
             "🎤 Dans Chanter, chante les paroles faciles sur l'instrumental : le filtre K-pop Star garde ta vraie voix, la recale juste sur la chanson et ajoute les harmonies du groupe. Écoute la chanson jusqu'au bout : Muse juge alors ton niveau. Ta voix reste dans le téléphone. Casque conseillé !",
+            "⭐ Chaque mini-jeu terminé ajoute des points d'idol, des pièces, des fans et de l'XP à ta carrière.",
+            "📸 Dans Photo Idol, prends ou choisis un selfie : filtre beauté, fond de scène, accessoire et photocard, tout reste dans le téléphone.",
             "💗 Ici, pas de méchants : que de la musique, de l'amitié et des paillettes."
         )
         for (line in lines) {
@@ -1780,6 +1817,202 @@ class GameView(ctx: Context) : View(ctx) {
         }
     }
 
+
+    // ----- Studio Photo Idol (100 % local) -----
+    private fun launchGallery() {
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE); type = "image/*"
+            }
+            (context as? Activity)?.startActivityForResult(intent, 81)
+        } catch (e: Exception) { photoMessage = "Galerie introuvable sur ce téléphone" }
+    }
+    private fun launchCamera() {
+        try {
+            (context as? Activity)?.startActivityForResult(Intent(MediaStore.ACTION_IMAGE_CAPTURE), 82)
+        } catch (e: Exception) { photoMessage = "Appareil photo introuvable sur ce téléphone" }
+    }
+    fun onPhotoBitmap(bmp: Bitmap) {
+        photoBitmap = bmp; photoMessage = "Te voilà en idol ! Choisis ton style ✨"; Sfx.sparkle(); invalidate()
+    }
+    fun onPhotoUri(uri: Uri) {
+        try {
+            val resolver = context.contentResolver
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            var sample = 1
+            while (bounds.outWidth / sample > 1024 || bounds.outHeight / sample > 1024) sample *= 2
+            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+            var bmp = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+            if (bmp != null) {
+                val orientation = try {
+                    resolver.openInputStream(uri)?.use {
+                        ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+                    } ?: ExifInterface.ORIENTATION_NORMAL
+                } catch (e: Exception) { ExifInterface.ORIENTATION_NORMAL }
+                val degrees = when (orientation) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+                if (degrees != 0f) {
+                    val matrix = Matrix().apply { postRotate(degrees) }
+                    bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
+                }
+                onPhotoBitmap(bmp)
+            } else photoMessage = "Je n'ai pas pu lire cette photo"
+        } catch (e: Exception) { photoMessage = "Je n'ai pas pu lire cette photo" }
+        invalidate()
+    }
+    fun onPhotoSavePermission(granted: Boolean) {
+        if (granted) savePhotoCard() else photoMessage = "Enregistrement refusé : la photocard reste dans le studio"
+        invalidate()
+    }
+    private fun photoPalette(): Pair<Int, Int> = when (photoBg) {
+        1 -> Color.rgb(43, 16, 74) to Color.rgb(190, 60, 200)
+        2 -> Color.rgb(126, 200, 255) to Color.rgb(255, 183, 213)
+        3 -> Color.rgb(25, 20, 70) to Color.rgb(255, 180, 40)
+        else -> Color.rgb(255, 126, 182) to Color.rgb(179, 136, 255)
+    }
+    private fun photoColorFilter(): ColorMatrixColorFilter {
+        val sat = when (photoFilter) { 1 -> 1.45f; 2 -> 0.92f; 3 -> 1.28f; else -> 1.16f }
+        val bright = when (photoFilter) { 1 -> 6f; 2 -> 20f; 3 -> 14f; else -> 10f }
+        val matrix = ColorMatrix().apply { setSaturation(sat) }
+        val lift = ColorMatrix(floatArrayOf(
+            1.06f, 0f, 0f, 0f, bright,
+            0f, 1.03f, 0f, 0f, bright * 0.7f,
+            0f, 0f, 1.08f, 0f, bright,
+            0f, 0f, 0f, 1f, 0f
+        ))
+        matrix.postConcat(lift)
+        return ColorMatrixColorFilter(matrix)
+    }
+    private fun drawPhotoCard(c: Canvas, x: Float, y: Float, w: Float, h: Float) {
+        val uu = w / 340f
+        val (top, bottom) = photoPalette()
+        val card = RectF(x, y, x + w, y + h)
+        val clip = Path().apply { addRoundRect(card, 28 * uu, 28 * uu, Path.Direction.CW) }
+        c.save(); c.clipPath(clip)
+        paint.style = Paint.Style.FILL
+        paint.shader = LinearGradient(x, y, x, y + h, top, bottom, Shader.TileMode.CLAMP)
+        c.drawRect(card, paint); paint.shader = null
+        // faisceaux de scène
+        paint.color = Color.argb(55, 255, 255, 255)
+        for (i in 0..3) {
+            val beam = Path()
+            beam.moveTo(x + w * (0.12f + i * 0.25f), y)
+            beam.lineTo(x + w * (0.02f + i * 0.28f), y + h * 0.78f)
+            beam.lineTo(x + w * (0.30f + i * 0.28f), y + h * 0.78f)
+            beam.close(); c.drawPath(beam, paint)
+        }
+        val bmp = photoBitmap
+        if (bmp != null) {
+            val dst = RectF(x + 18 * uu, y + 18 * uu, x + w - 18 * uu, y + h - 86 * uu)
+            val scale = max(dst.width() / bmp.width, dst.height() / bmp.height)
+            val sw = dst.width() / scale; val sh = dst.height() / scale
+            val sx = ((bmp.width - sw) / 2f).coerceAtLeast(0f)
+            val sy = ((bmp.height - sh) * 0.28f).coerceAtLeast(0f)
+            val src = Rect(sx.toInt(), sy.toInt(), min(bmp.width, (sx + sw).toInt()), min(bmp.height, (sy + sh).toInt()))
+            val photoClip = Path().apply { addRoundRect(dst, 22 * uu, 22 * uu, Path.Direction.CW) }
+            c.save(); c.clipPath(photoClip)
+            paint.colorFilter = photoColorFilter(); paint.isFilterBitmap = true
+            c.drawBitmap(bmp, src, dst, paint)
+            paint.colorFilter = null
+            // voile beauté pastel + éclat doux
+            paint.color = when (photoFilter) {
+                1 -> Color.argb(42, 190, 80, 255)
+                2 -> Color.argb(52, 210, 240, 255)
+                3 -> Color.argb(38, 255, 210, 80)
+                else -> Color.argb(46, 255, 150, 200)
+            }
+            c.drawRect(dst, paint)
+            paint.color = Color.argb(70, 255, 255, 255)
+            c.drawOval(RectF(dst.left - dst.width() * 0.25f, dst.top - dst.height() * 0.35f, dst.right, dst.top + dst.height() * 0.45f), paint)
+            c.restore()
+        } else {
+            paint.color = Color.argb(210, 255, 255, 255)
+            c.drawRoundRect(RectF(x + 18 * uu, y + 18 * uu, x + w - 18 * uu, y + h - 86 * uu), 22 * uu, 22 * uu, paint)
+            drawIdol(c, x + w / 2, y + h * 0.34f, uu * 1.05f, hairColor, hairStyle, outfitIdx, skin, 0, 0f, eyeStyle, eyeColor, blushStyle, mouthStyle, faceMark)
+            textFit(c, "Ton selfie de star ici 📸", x + w / 2, y + h - 118 * uu, w - 50 * uu, 19 * uu, Color.rgb(150, 40, 110))
+        }
+        // paillettes, cœurs et accessoire
+        val deco = listOf(0.10f to 0.10f, 0.88f to 0.14f, 0.14f to 0.62f, 0.90f to 0.58f, 0.78f to 0.34f)
+        deco.forEachIndexed { i, pos ->
+            if (i % 2 == 0) star(c, x + w * pos.first, y + h * pos.second, 13 * uu, Color.rgb(255, 217, 61))
+            else heart(c, x + w * pos.first, y + h * pos.second, 11 * uu, Color.rgb(255, 105, 160))
+        }
+        when (photoAccessory) {
+            0 -> textFit(c, "👑", x + w / 2, y + 58 * uu, 90 * uu, 52 * uu, Color.WHITE)
+            1 -> textFit(c, "🎀", x + w - 48 * uu, y + 62 * uu, 90 * uu, 52 * uu, Color.WHITE)
+            2 -> { star(c, x + 48 * uu, y + 52 * uu, 24 * uu, Color.rgb(255, 217, 61)); star(c, x + w - 48 * uu, y + 52 * uu, 24 * uu, Color.rgb(255, 217, 61)) }
+            else -> textFit(c, "🎤", x + w - 48 * uu, y + h - 104 * uu, 90 * uu, 52 * uu, Color.WHITE)
+        }
+        // bandeau photocard
+        paint.color = Color.argb(235, 255, 255, 255)
+        c.drawRect(RectF(x, y + h - 72 * uu, x + w, y + h), paint)
+        textFit(c, "${STAGE_NAMES[nameIdx]} · ${GROUP_NAMES[groupIdx]}", x + w / 2, y + h - 42 * uu, w - 36 * uu, 24 * uu, Color.rgb(150, 40, 110))
+        textFit(c, "★ ${CONCEPTS[conceptIdx]} · ${PHOTO_FILTERS[photoFilter]} ★", x + w / 2, y + h - 16 * uu, w - 36 * uu, 15 * uu, Color.rgb(120, 80, 160), false)
+        c.restore()
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 4 * uu; paint.color = Color.WHITE
+        c.drawRoundRect(card, 28 * uu, 28 * uu, paint); paint.style = Paint.Style.FILL
+    }
+    private fun drawPhoto(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        background(c, Color.rgb(64, 28, 96), Color.rgb(190, 70, 150))
+        header(c, "Photo Idol 📸")
+        drawPhotoCard(c, 36 * u(), 72 * u(), w - 72 * u(), 392 * u())
+        val bw = (w - 48 * u()) / 2
+        btn(c, "photo_camera", 16 * u(), 478 * u(), bw, 52 * u(), "📷 Prendre un selfie", Color.rgb(255, 105, 160))
+        btn(c, "photo_gallery", 32 * u() + bw, 478 * u(), bw, 52 * u(), "🖼 Choisir une photo", Color.rgb(122, 82, 200))
+        val tw = (w - 56 * u()) / 3
+        btn(c, "photo_filter", 16 * u(), 542 * u(), tw, 50 * u(), "✨ ${PHOTO_FILTERS[photoFilter]}", Color.rgb(255, 170, 40), Color.WHITE, "Filtre beauté")
+        btn(c, "photo_accessory", 28 * u() + tw, 542 * u(), tw, 50 * u(), "💎 ${PHOTO_ACCESSORIES[photoAccessory]}", Color.rgb(94, 200, 170), Color.WHITE, "Accessoire")
+        btn(c, "photo_bg", 40 * u() + tw * 2, 542 * u(), tw, 50 * u(), "🌈 ${PHOTO_BGS[photoBg]}", Color.rgb(126, 200, 255), Color.WHITE, "Fond de scène")
+        if (photoBitmap != null) {
+            btn(c, "photo_save", 16 * u(), 604 * u(), bw, 54 * u(), "💾 Enregistrer ma photocard", Color.rgb(255, 105, 160))
+            btn(c, "photo_delete", 32 * u() + bw, 604 * u(), bw, 54 * u(), "🗑 Retirer la photo", Color.argb(220, 255, 255, 255), Color.rgb(130, 50, 130))
+        }
+        textFit(c, if (photoMessage.isNotEmpty()) photoMessage else "Ta photo reste dans le téléphone : rien n'est envoyé 💗",
+            w / 2, 690 * u(), w - 32 * u(), 15 * u(), Color.rgb(255, 230, 245), false)
+        textFit(c, "Astuce : selfie de face, lumière douce, sourire de star !", w / 2, 716 * u(), w - 32 * u(), 14 * u(), Color.argb(210, 255, 255, 255), false)
+        if (h < 740 * u()) textFit(c, "", w / 2, h - 8 * u(), 10 * u(), 10 * u(), Color.WHITE)
+    }
+    private fun savePhotoCard() {
+        if (photoBitmap == null) { photoMessage = "Choisis d'abord un selfie 📸"; return }
+        if (Build.VERSION.SDK_INT < 29 && context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            (context as? Activity)?.requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 83)
+            return
+        }
+        try {
+            val out = Bitmap.createBitmap(900, 1080, Bitmap.Config.ARGB_8888)
+            drawPhotoCard(Canvas(out), 0f, 0f, 900f, 1080f)
+            val name = "KPopIdol-${STAGE_NAMES[nameIdx]}-${System.currentTimeMillis()}.jpg"
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                if (Build.VERSION.SDK_INT >= 29) {
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/K-POP Idol")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+            }
+            val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("insert")
+            context.contentResolver.openOutputStream(uri)?.use { stream ->
+                if (!out.compress(Bitmap.CompressFormat.JPEG, 92, stream)) throw IllegalStateException("compress")
+            } ?: throw IllegalStateException("stream")
+            if (Build.VERSION.SDK_INT >= 29) {
+                values.clear(); values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                context.contentResolver.update(uri, values, null, null)
+            }
+            photoMessage = "Photocard enregistrée dans Images/K-POP Idol 💾✨"
+            Sfx.coin(); burst(width / 2f, height * 0.35f, Color.rgb(255, 217, 61))
+        } catch (e: Exception) {
+            photoMessage = "Enregistrement impossible sur ce téléphone"
+        }
+        invalidate()
+    }
+
     private fun drawKaraoke(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
         background(c, Color.rgb(43, 16, 74), Color.rgb(122, 42, 110))
@@ -1926,7 +2159,7 @@ class GameView(ctx: Context) : View(ctx) {
         val w = width.toFloat()
         background(c, Color.rgb(255,214,232), Color.rgb(179,181,255))
         header(c, "Mini-jeux 🎮")
-        textFit(c, "Gratuits · $miniWins victoire(s) · $miniPlays partie(s)", w / 2, 82 * u(), w - 32 * u(), 15 * u(), Color.rgb(110,50,130))
+        textFit(c, "⭐ $idolPoints points d'idol · $miniWins victoire(s) · $miniPlays partie(s)", w / 2, 82 * u(), w - 32 * u(), 15 * u(), Color.rgb(110,50,130))
         val defs = miniDefs(); val bw = (w - 56 * u()) / 3
         defs.forEachIndexed { i, d ->
             val x = 16 * u() + (i % 3) * (bw + 12 * u()); val y = 96 * u() + (i / 3) * 126 * u()
@@ -1970,14 +2203,16 @@ class GameView(ctx: Context) : View(ctx) {
         if (miniScore > bestMini[miniIdx]) bestMini[miniIdx] = miniScore
         val coinGain = (15 + miniScore * 2).coerceAtMost(90)
         val fanGain = if (won) 20 + miniScore else 5
-        coins += coinGain; fans += fanGain; mood = min(100, mood + 5); xp += 8
+        val pointGain = 10 + miniScore.coerceAtMost(200) / 2 + if (won) 25 else 0
+        idolPoints += pointGain
+        coins += coinGain; fans += fanGain; mood = min(100, mood + 5); xp += 8 + pointGain / 10
         miniMessage = if (miniIdx == 9) {
             val verdict = when { tourRight >= 7 -> "Reine de la tournée mondiale ! 👑"; tourRight >= 5 -> "Super voyageuse de star ! ✈"; tourRight >= 3 -> "Beau voyage, continue ! 🌍"; else -> "La carte va devenir ton amie ! 🌱" }
-            "$verdict $tourRight/8 capitales · série max $tourBestStreak · +$coinGain pièces, +$fanGain fans"
+            "$verdict $tourRight/8 capitales · série max $tourBestStreak · +$pointGain pts d'idol ⭐, +$coinGain pièces, +$fanGain fans"
         } else if (miniIdx == 8) {
             val verdict = when { mathRight >= 9 -> "Idol très intelligente ! 👑"; mathRight >= 7 -> "Super cerveau de star ! 🌟"; mathRight >= 5 -> "Beau progrès ! 💗"; else -> "Continue, tu vas y arriver ! 🌱" }
-            "$verdict $mathRight/10 réponses · série max $mathBestStreak · +$coinGain pièces, +$fanGain fans"
-        } else if (won) "Bravo, victoire ! 🏆 +$coinGain pièces, +$fanGain fans" else "Bien joué ! +$coinGain pièces, +$fanGain fans"
+            "$verdict $mathRight/10 réponses · série max $mathBestStreak · +$pointGain pts d'idol ⭐, +$coinGain pièces, +$fanGain fans"
+        } else if (won) "Bravo, victoire ! 🏆 +$pointGain pts d'idol ⭐, +$coinGain pièces, +$fanGain fans" else "Bien joué ! +$pointGain pts d'idol ⭐, +$coinGain pièces, +$fanGain fans"
         burst(width/2f, height*0.35f, def.color); Sfx.coin(); save()
     }
     private fun miniHeader(c: Canvas, info: String) {
@@ -2525,7 +2760,7 @@ class GameView(ctx: Context) : View(ctx) {
                     vocal = 10; dance = 10; charisma = 10; style = 10
                     ownedOutfits = mutableSetOf(0, 1); cardCounts = IntArray(CARDS.size)
                     bestScores = IntArray(Songs.list.size); plays = 0; pulls = 0; activities = 0
-                    claimedQuests = mutableSetOf(); miniPlays = 0; miniWins = 0; bestMini = IntArray(10); mathRightTotal = 0; mathAnsweredTotal = 0; tourRightTotal = 0; tourAnsweredTotal = 0
+                    claimedQuests = mutableSetOf(); miniPlays = 0; miniWins = 0; idolPoints = 0; bestMini = IntArray(10); mathRightTotal = 0; mathAnsweredTotal = 0; tourRightTotal = 0; tourAnsweredTotal = 0
                 }
                 ownedOutfits.add(outfitIdx)
                 screen = Screen.HUB
@@ -2561,6 +2796,14 @@ class GameView(ctx: Context) : View(ctx) {
             }
             id == "minigames" -> screen = Screen.MINIGAMES
             id == "karaoke" -> openKaraoke()
+            id == "photo" -> { screen = Screen.PHOTO; photoMessage = "" }
+            id == "photo_camera" -> launchCamera()
+            id == "photo_gallery" -> launchGallery()
+            id == "photo_filter" -> { photoFilter = cycle(photoFilter, 1, PHOTO_FILTERS.size); Sfx.sparkle() }
+            id == "photo_accessory" -> { photoAccessory = cycle(photoAccessory, 1, PHOTO_ACCESSORIES.size); Sfx.sparkle() }
+            id == "photo_bg" -> { photoBg = cycle(photoBg, 1, PHOTO_BGS.size); Sfx.sparkle() }
+            id == "photo_save" -> savePhotoCard()
+            id == "photo_delete" -> { photoBitmap = null; photoMessage = "Photo retirée du studio 💗"; Sfx.sparkle() }
             id == "kara_prev" || id == "kara_next" -> {
                 if (karaState == 0 || karaState == 4) {
                     val unlocked = Songs.list.indices.filter { fans >= Songs.list[it].unlockFans }
