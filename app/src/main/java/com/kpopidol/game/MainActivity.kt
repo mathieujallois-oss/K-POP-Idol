@@ -33,6 +33,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.tanh
 import kotlin.random.Random
 
 // ---------- Données du jeu (tout est fictif et original) ----------
@@ -46,54 +47,63 @@ data class Song(
     val unlockFans: Int,
     val melody: IntArray,      // notes MIDI par croche, 0 = silence
     val chords: IntArray,      // fondamentale MIDI par mesure
-    val color: Int
+    val color: Int,
+    val chordKinds: IntArray = intArrayOf() // par mesure : 0 = mineur, 1 = majeur
 )
 
 object Songs {
+    // Compositions 100 % originales : aucun sample, aucune mélodie ni parole reprise.
+    // L'esprit recherché est seulement celui d'une pop héroïque moderne :
+    // refrains chantés en groupe, harmonies, groove dansant, basse EDM,
+    // guitare synthétique et montées de scène.
     val list = listOf(
         Song(
-            "Bonbon Électrique", "Le premier single tout doux", 118, 24, "Facile ★", 0,
+            "Lumière dans la nuit", "Un refrain héroïne pop, doux mais déterminé", 124, 24, "Facile ★", 0,
             intArrayOf(
-                72,0,76,79, 81,79,76,74, 72,0,76,79, 84,81,79,76,
-                74,0,77,81, 79,77,74,72, 74,76,74,71, 72,0,0,0,
-                72,0,76,79, 81,79,76,74, 72,0,76,79, 84,86,84,81,
-                79,0,81,79, 76,74,72,74, 76,74,71,74, 72,0,0,0
+                74,0,77,81, 84,81,77,74, 70,74,77,74, 81,77,74,70,
+                72,77,81,84, 81,77,74,72, 74,0,81,79, 77,74,72,0,
+                86,84,81,77, 81,84,86,84, 82,81,77,74, 77,81,82,81,
+                84,81,77,81, 86,84,81,77, 79,77,74,72, 74,0,0,0
             ),
-            intArrayOf(48,45,41,43, 48,45,41,43, 48,45,41,43, 45,41,43,48, 48,45,41,43, 48,45,41,43),
-            Color.rgb(255,126,182)
+            intArrayOf(38,46,41,48, 38,46,41,48, 38,46,41,48, 38,46,41,48, 38,46,41,48, 38,46,41,48),
+            Color.rgb(255,126,182),
+            intArrayOf(0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1)
         ),
         Song(
-            "Néon Papillon", "Danse papillon sous les néons", 128, 28, "Normal ★★", 600,
+            "Néon et poussière d'étoiles", "Groove chanté, rap doux et montée de scène", 132, 28, "Normal ★★", 600,
             intArrayOf(
-                76,79,81,79, 84,81,79,76, 74,77,81,77, 82,79,77,74,
-                76,79,81,84, 86,84,81,79, 81,79,76,74, 76,0,79,0,
-                81,81,79,76, 79,81,84,81, 79,79,77,74, 77,79,82,79,
-                84,81,79,81, 86,84,81,79, 76,74,72,74, 76,0,0,0
+                69,69,0,72, 74,72,69,0, 65,69,72,69, 76,72,69,65,
+                67,72,76,79, 76,72,67,64, 69,0,76,74, 72,69,0,0,
+                81,79,76,79, 81,0,79,76, 77,76,72,76, 79,76,72,69,
+                79,76,72,76, 83,79,76,74, 76,74,72,69, 69,0,0,0
             ),
-            intArrayOf(45,41,48,43, 45,41,48,43, 45,41,48,43, 41,43,45,45, 45,41,48,43, 45,41,48,43, 45,41,43,45),
-            Color.rgb(126,200,255)
+            intArrayOf(45,41,48,43, 45,41,48,43, 45,41,48,43, 45,41,48,43, 45,41,48,43, 45,41,48,43, 45,41,48,43),
+            Color.rgb(126,200,255),
+            intArrayOf(0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1)
         ),
         Song(
-            "Cœur en Orbite", "Le refrain qui fait briller les lightsticks", 136, 30, "Difficile ★★★", 3500,
+            "Cœur de cristal", "Drop EDM scintillant, esprit chasseuse de lumière", 140, 30, "Difficile ★★★", 3500,
             intArrayOf(
-                81,84,86,84, 81,79,81,84, 79,82,84,82, 79,77,79,82,
-                84,86,88,86, 84,81,79,81, 82,79,77,74, 76,79,81,0,
-                81,81,84,86, 88,86,84,81, 79,79,82,84, 86,84,82,79,
-                84,81,79,76, 77,79,81,84, 82,79,76,74, 76,0,81,0
+                76,0,79,83, 86,83,79,76, 72,76,79,76, 83,79,76,72,
+                74,79,83,86, 83,79,74,71, 74,76,79,83, 86,0,83,0,
+                88,86,83,86, 88,91,88,86, 84,83,79,83, 86,83,79,76,
+                86,83,79,83, 90,86,83,79, 83,79,76,74, 76,0,0,0
             ),
-            intArrayOf(41,43,45,45, 41,43,48,43, 41,43,45,45, 41,43,45,45, 41,43,45,45, 41,43,48,43, 41,43,45,45, 41,43),
-            Color.rgb(179,136,255)
+            intArrayOf(40,48,43,50, 40,48,43,50, 40,48,43,50, 40,48,43,50, 40,48,43,50, 40,48,43,50, 40,48,43,50, 40,48),
+            Color.rgb(179,136,255),
+            intArrayOf(0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1)
         ),
         Song(
-            "Reine des Étoiles", "Le concert final, à toi la scène !", 144, 32, "Légende ★★★★", 15000,
+            "Brille plus fort", "Le grand final pop-rock, toutes voix ensemble", 148, 32, "Légende ★★★★", 15000,
             intArrayOf(
-                84,86,88,86, 84,81,84,88, 86,84,81,79, 81,84,86,0,
-                88,86,84,86, 89,88,86,84, 82,84,86,82, 79,82,84,0,
-                84,84,86,88, 91,88,86,84, 86,86,84,81, 84,86,88,86,
-                89,88,86,84, 82,79,82,86, 84,81,79,76, 81,0,84,0
+                78,81,85,81, 88,85,81,78, 74,78,81,78, 85,81,78,74,
+                76,81,85,88, 85,81,76,73, 76,78,81,85, 88,0,85,0,
+                90,88,85,88, 90,93,90,88, 86,85,81,85, 88,85,81,78,
+                88,85,81,85, 92,88,85,81, 85,81,78,76, 78,0,0,0
             ),
-            intArrayOf(45,41,48,43, 45,41,48,43, 45,41,48,43, 45,41,43,45, 45,41,48,43, 45,41,48,43, 45,41,48,43, 45,41,43,45),
-            Color.rgb(255,193,7)
+            intArrayOf(42,50,45,40, 42,50,45,40, 42,50,45,40, 42,50,45,40, 42,50,45,40, 42,50,45,40, 42,50,45,40, 42,50,45,40),
+            Color.rgb(255,193,7),
+            intArrayOf(0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1)
         )
     )
 }
@@ -202,42 +212,149 @@ class MusicEngine {
 
     private fun freq(midi: Int): Double = 440.0 * 2.0.pow((midi - 69) / 12.0)
 
+    // Petits oscillateurs sans allocation : sampleAt est appelé 44 100 fois par seconde.
+    private fun saw(cycles: Double): Double = 2.0 * (cycles - floor(cycles + 0.5))
+    private fun pulse(cycles: Double, width: Double): Double =
+        if (cycles - floor(cycles) < width) 1.0 else -1.0
+    private fun noise(t: Double, seed: Double): Double =
+        sin(t * seed) * sin(t * (seed * 0.731 + 977.0)) * sin(t * (seed * 1.317 + 431.0))
+
+    // Voix synthétique originale : fondamentale chantée, harmoniques douces et vibrato.
+    private fun voice(t: Double, midi: Int, env: Double, brightness: Double): Double {
+        val f = freq(midi)
+        val vibrato = 0.018 * sin(2 * PI * 5.4 * t)
+        val ph = 2 * PI * f * t + vibrato
+        return (sin(ph) * 0.72 + sin(ph * 2) * 0.20 * brightness +
+            sin(ph * 3) * 0.08 * brightness) * env
+    }
+
     private fun sampleAt(t: Double, song: Song): Double {
         val beat = t * song.bpm / 60.0
+        val beatIndex = floor(beat).toInt()
+        val beatT = beat - beatIndex
         val step = floor(beat * 2).toInt()              // croches
         val stepT = beat * 2 - step                     // 0..1 dans la croche
-        val bar = (floor(beat / 4).toInt()) % song.chords.size
+        val sixteenth = floor(beat * 4).toInt()
+        val sixteenthT = beat * 4 - sixteenth           // 0..1 dans la double-croche
+        val barIndex = floor(beat / 4).toInt()
+        val bar = barIndex % song.chords.size
         val root = song.chords[bar]
+        val third = if (bar < song.chordKinds.size && song.chordKinds[bar] == 1) 4 else 3
+        val barInLoop = barIndex % 8
+
+        // Forme pop : couplet, montée, refrain. La mélodie fait 8 mesures.
+        val chorus = barInLoop >= 4
+        val build = barInLoop == 2 || barInLoop == 3
+        val intensity = when {
+            chorus -> 1.0
+            build -> 0.78
+            else -> 0.58
+        }
+        // Pompage EDM léger après chaque grosse caisse.
+        val duck = 1.0 - 0.28 * (1.0 - beatT) * (1.0 - beatT)
         var v = 0.0
-        // Mélodie carrée douce au premier plan
+
+        // Mélodie principale chantée. Au refrain, une quinte et une octave
+        // donnent l'effet « toutes les voix ensemble », sans paroles reprises.
         val note = song.melody[step % song.melody.size]
         if (note > 0) {
-            val env = min(1.0, stepT * 8) * (1.0 - stepT * 0.55)
-            val ph = 2 * PI * freq(note) * t
-            v += (if (sin(ph) >= 0) 0.30 else -0.30) * env
-            v += sin(ph * 2) * 0.06 * env
+            val env = min(1.0, stepT * 10.0) * (1.0 - stepT * 0.38)
+            v += voice(t, note, env, if (chorus) 1.0 else 0.72) * 0.30
+            if (chorus) {
+                v += voice(t, note + 7, env, 0.62) * 0.10
+                v += voice(t, note + 12, env, 0.45) * 0.05
+            } else if (build) {
+                v += voice(t, note + 7, env, 0.5) * 0.07
+            }
         }
-        // Basse rebondissante sur les temps
-        val beatT = beat - floor(beat)
-        val bassNote = if (floor(beat).toInt() % 2 == 0) root else root + 7
-        v += sin(2 * PI * freq(bassNote) * t) * 0.22 * (1.0 - beatT * 0.7)
-        // Accord en arpège scintillant
-        val arpNotes = intArrayOf(root + 12, root + 16, root + 19, root + 24)
-        val arp = arpNotes[step % 4]
-        v += sin(2 * PI * freq(arp) * t) * 0.05 * (1.0 - stepT)
-        // Batterie pop : grosse caisse, clap, charleston
-        if (beatT < 0.18) v += sin(2 * PI * (120 - beatT * 300) * t) * 0.35 * (1 - beatT / 0.18)
-        val halfBeat = beat % 2.0
-        if (halfBeat > 1.0 && halfBeat < 1.14) {
-            val n = sin(t * 12345.678) * sin(t * 9876.54)
-            v += n * 0.16 * (1 - (halfBeat - 1.0) / 0.14)
+
+        // Réponses chantées très courtes dans les respirations du refrain :
+        // une voyelle synthétique, aucun mot ni hook existant.
+        if (chorus && note == 0 && step % 2 == 0) {
+            val env = min(1.0, stepT * 12.0) * (1.0 - stepT)
+            v += voice(t, root + 24, env, 0.85) * 0.10
+            v += voice(t, root + 31, env, 0.6) * 0.05
         }
-        if (stepT < 0.08) {
-            val n = sin(t * 23456.7) * sin(t * 34567.8)
-            v += n * 0.05 * (1 - stepT / 0.08)
+
+        // Basse EDM syncopée : sub sinusoïdal + dent de scie feutrée.
+        val bassStep = sixteenth % 16
+        val bassGate = bassStep == 0 || bassStep == 3 || bassStep == 6 ||
+            bassStep == 8 || bassStep == 11 || bassStep == 14
+        if (bassGate) {
+            val bassRoot = if (root > 46) root - 12 else root
+            val bassNote = when (bassStep) {
+                6, 14 -> bassRoot + 12
+                11 -> bassRoot + 7
+                else -> bassRoot
+            }
+            val env = min(1.0, sixteenthT * 18.0) * (1.0 - sixteenthT * 0.72) * intensity
+            val cycles = freq(bassNote) * t
+            v += sin(2 * PI * cycles) * 0.24 * env
+            v += saw(cycles) * 0.040 * env
+            v += saw(cycles * 2.0) * 0.018 * env
         }
-        return v * 0.9
+
+        // Accords pop-rock en stabs, surtout au refrain : fondamentale,
+        // tierce et quinte en dents de scie adoucies.
+        val stab = beatT < 0.34 && (beatIndex % 2 == 0 || chorus)
+        if (stab) {
+            val env = min(1.0, beatT * 24.0) * (1.0 - beatT / 0.34) * intensity * duck
+            v += saw(freq(root + 12) * t) * 0.045 * env
+            v += saw(freq(root + 12 + third) * t) * 0.036 * env
+            v += saw(freq(root + 19) * t) * 0.042 * env
+            v += pulse(freq(root + 24) * t, 0.32) * 0.018 * env
+        }
+
+        // Arpège scintillant en doubles-croches pendant la montée et le refrain.
+        if (build || chorus) {
+            val arpNote = when (sixteenth % 4) {
+                0 -> root + 24
+                1 -> root + 24 + third
+                2 -> root + 31
+                else -> root + 36
+            }
+            val env = min(1.0, sixteenthT * 16.0) * (1.0 - sixteenthT) * (if (chorus) 0.048 else 0.035) * duck
+            v += sin(2 * PI * freq(arpNote) * t) * env
+            v += sin(2 * PI * freq(arpNote + 12) * t) * env * 0.35
+        }
+
+        // Batterie dansante : quatre temps au refrain, plus aérée au couplet.
+        val kick = chorus || build || beatIndex % 2 == 0
+        if (kick && beatT < 0.20) {
+            val p = beatT / 0.20
+            val kickCycles = (132.0 * beatT - 180.0 * beatT * beatT) * 60.0 / song.bpm
+            v += sin(2 * PI * kickCycles) * 0.34 * (1.0 - p)
+        }
+        if (beatIndex % 2 == 1 && beatT < 0.16) {
+            val p = beatT / 0.16
+            v += noise(t, 17123.0) * 0.15 * (1.0 - p)
+            v += sin(2 * PI * 196.0 * t) * 0.055 * (1.0 - p)
+        }
+        // Charleston en doubles-croches, accent sur les contretemps.
+        if (sixteenthT < 0.10) {
+            val accent = if (sixteenth % 2 == 1) 1.0 else 0.48
+            v += noise(t, 28931.0) * 0.055 * accent * intensity * (1.0 - sixteenthT / 0.10)
+        }
+        // Petit roulement avant le refrain.
+        if (barInLoop == 3 && beat % 4.0 >= 3.0 && sixteenthT < 0.12) {
+            v += noise(t, 21947.0) * 0.10 * (1.0 - sixteenthT / 0.12)
+        }
+
+        // Montée de bruit et impact d'entrée du refrain, très dosés pour une jeune joueuse.
+        if (barInLoop == 3) {
+            val p = (beat % 4.0) / 4.0
+            v += noise(t, 12437.0 + p * 9000.0) * 0.035 * p * p
+        }
+        if (barInLoop == 4 && beat % 4.0 < 0.45) {
+            val p = (beat % 4.0) / 0.45
+            v += sin(2 * PI * 58.0 * t) * 0.20 * (1.0 - p)
+            v += noise(t, 9871.0) * 0.045 * (1.0 - p)
+        }
+
+        // Saturation douce : plus de présence sur haut-parleur, sans écrêtage dur.
+        return tanh(v * 1.18) * 0.92
     }
+
 }
 
 object Sfx {
@@ -808,7 +925,7 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "v1.3 · 8 mini-jeux · musiques originales · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "v1.4 · 8 mini-jeux · pop héroïne originale · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
