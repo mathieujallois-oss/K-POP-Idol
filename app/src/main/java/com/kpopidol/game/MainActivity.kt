@@ -337,6 +337,8 @@ class GameView(ctx: Context) : View(ctx) {
     private var popupCard = -1
     private var pendingEvent = -1
     private var jukeboxSong = -1
+    private var pressedId: String? = null
+    private var pressedAt = 0L
     private var resetOnStart = false
 
     // Rythme
@@ -385,6 +387,7 @@ class GameView(ctx: Context) : View(ctx) {
     fun onPause() { music.stop(); save() }
     fun onBack(): Boolean {
         if (popup != null) { popup = null; popupCard = -1; return true }
+        if (pendingEvent >= 0) return true // choisir une option pour fermer l'événement
         return when (screen) {
             Screen.HUB, Screen.TITLE -> false
             Screen.CREATE -> { screen = createReturn; true }
@@ -479,17 +482,24 @@ class GameView(ctx: Context) : View(ctx) {
         while (paint.measureText(s) > maxW && sz > 8f) { sz -= 1f; paint.textSize = sz }
         text(c, s, cx, y, sz, color, bold, Paint.Align.CENTER)
     }
-    private fun wrap(c: Canvas, s: String, cx: Float, y0: Float, maxW: Float, size: Float, color: Int): Float {
+    private fun wrapLines(s: String, maxW: Float, size: Float): List<String> {
         paint.textSize = size; paint.typeface = Typeface.DEFAULT
-        val words = s.split(" "); var line = ""; var y = y0
-        for (word in words) {
+        val lines = mutableListOf<String>(); var line = ""
+        for (word in s.split(" ")) {
             val test = if (line.isEmpty()) word else "$line $word"
-            if (paint.measureText(test) > maxW && line.isNotEmpty()) {
-                text(c, line, cx, y, size, color, false, Paint.Align.CENTER); y += size * 1.35f; line = word
-            } else line = test
+            if (paint.measureText(test) > maxW && line.isNotEmpty()) { lines.add(line); line = word }
+            else line = test
         }
-        if (line.isNotEmpty()) { text(c, line, cx, y, size, color, false, Paint.Align.CENTER); y += size * 1.35f }
+        if (line.isNotEmpty()) lines.add(line)
+        return if (lines.isEmpty()) listOf("") else lines
+    }
+    private fun drawLines(c: Canvas, lines: List<String>, cx: Float, y0: Float, size: Float, color: Int): Float {
+        var y = y0
+        for (line in lines) { text(c, line, cx, y, size, color, false, Paint.Align.CENTER); y += size * 1.35f }
         return y
+    }
+    private fun wrap(c: Canvas, s: String, cx: Float, y0: Float, maxW: Float, size: Float, color: Int): Float {
+        return drawLines(c, wrapLines(s, maxW, size), cx, y0, size, color)
     }
     private fun btn(c: Canvas, id: String, x: Float, y: Float, w: Float, h: Float, label: String, fill: Int, txt: Int = Color.WHITE, sub: String? = null) {
         val r = RectF(x, y, x + w, y + h)
@@ -498,6 +508,10 @@ class GameView(ctx: Context) : View(ctx) {
         c.drawRoundRect(RectF(x, y + 4 * u(), x + w, y + h + 4 * u()), h / 2, h / 2, paint)
         paint.color = fill
         c.drawRoundRect(r, h / 2, h / 2, paint)
+        if (id == pressedId && SystemClock.elapsedRealtime() - pressedAt < 220) {
+            paint.color = Color.argb(110, 255, 255, 255)
+            c.drawRoundRect(r, h / 2, h / 2, paint)
+        }
         paint.style = Paint.Style.STROKE; paint.strokeWidth = 2f * u(); paint.color = Color.argb(160, 255, 255, 255)
         c.drawRoundRect(r, h / 2, h / 2, paint)
         paint.style = Paint.Style.FILL
@@ -728,8 +742,10 @@ class GameView(ctx: Context) : View(ctx) {
             Screen.HELP -> drawHelp(c)
         }
         drawParticles(c, dt)
-        if (pendingEvent >= 0) drawEvent(c)
-        else if (popup != null) drawPopup(c)
+        // File d'attente : le message d'abord (OK), puis l'événement.
+        // Avant, les deux ensemble bloquaient toute validation.
+        if (popup != null) drawPopup(c)
+        else if (pendingEvent >= 0) drawEvent(c)
         } catch (e: Exception) {
             // Ne jamais planter l'affichage : fond + message de secours
             try {
@@ -772,7 +788,7 @@ class GameView(ctx: Context) : View(ctx) {
         }
         btn(c, "help", w * 0.24f, h * 0.68f + 142 * u(), w * 0.52f, 50 * u(), "? Comment jouer", Color.argb(140, 255, 255, 255), Color.rgb(110, 40, 120))
         btn(c, "sound", w - 86 * u(), 16 * u(), 70 * u(), 44 * u(), if (soundOn) "♪ OUI" else "♪ NON", Color.argb(120, 255, 255, 255), Color.rgb(90, 40, 120))
-        textFit(c, "v1.1 · musiques originales · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
+        textFit(c, "v1.2 · musiques originales · sans pub ni achat", w / 2, h - 18 * u(), w - 20 * u(), 13 * u(), Color.argb(200, 255, 255, 255), false)
     }
 
     private fun optionRow(c: Canvas, id: String, label: String, value: String, y: Float) {
@@ -1275,16 +1291,38 @@ class GameView(ctx: Context) : View(ctx) {
         paint.color = Color.argb(150, 40, 15, 70)
         c.drawRect(0f, 0f, w, h, paint)
         if (popupCard >= 0) {
-            val cw = w * 0.52f; val ch = cw * 1.42f
-            drawPhotocard(c, w / 2 - cw / 2, h * 0.20f, cw, ch, popupCard, true)
-            textFit(c, "${CARDS[popupCard].rarity} !", w / 2, h * 0.20f + ch + 40 * u(), w - 60 * u(), 26 * u(), rarityColor(CARDS[popupCard].rarity))
-            wrap(c, popup ?: "", w / 2, h * 0.20f + ch + 74 * u(), w - 70 * u(), 17 * u(), Color.WHITE)
-            btn(c, "popok", w * 0.28f, h * 0.20f + ch + 118 * u(), w * 0.44f, 54 * u(), "Super ! 💗", Color.rgb(255, 105, 160))
+            // Hauteur calculée depuis le texte réel : rien ne chevauche le bouton.
+            val textW = w - 64 * u()
+            var size = 17 * u()
+            var lines = wrapLines(popup ?: "", textW, size)
+            while (lines.size > 4 && size > 13 * u()) { size -= 1 * u(); lines = wrapLines(popup ?: "", textW, size) }
+            val textH = lines.size * size * 1.35f
+            val btnH = 58 * u()
+            val fixed = 44 * u() + textH + 20 * u() + btnH + 36 * u()
+            var cw = w * 0.52f
+            var ch = cw * 1.42f
+            val maxCh = (h - fixed - 32 * u()).coerceAtLeast(150 * u())
+            if (ch > maxCh) { ch = maxCh; cw = ch / 1.42f }
+            val total = ch + fixed
+            var y = ((h - total) / 2).coerceAtLeast(16 * u())
+            drawPhotocard(c, w / 2 - cw / 2, y, cw, ch, popupCard, true)
+            y += ch + 38 * u()
+            textFit(c, "${CARDS[popupCard].rarity} !", w / 2, y, w - 60 * u(), 26 * u(), rarityColor(CARDS[popupCard].rarity))
+            y = drawLines(c, lines, w / 2, y + 34 * u(), size, Color.WHITE)
+            btn(c, "popok", w * 0.24f, y + 14 * u(), w * 0.52f, btnH, "Super ! 💗", Color.rgb(255, 105, 160))
         } else {
-            rr(c, 36 * u(), h * 0.34f, w - 72 * u(), 210 * u(), 26 * u(), Color.WHITE)
-            star(c, w / 2, h * 0.34f + 42 * u(), 20 * u(), Color.rgb(255, 193, 7))
-            wrap(c, popup ?: "", w / 2, h * 0.34f + 92 * u(), w - 120 * u(), 18 * u(), Color.rgb(90, 45, 120))
-            btn(c, "popok", w * 0.28f, h * 0.34f + 142 * u(), w * 0.44f, 52 * u(), "OK 💗", Color.rgb(255, 105, 160))
+            val cardW = w - 52 * u()
+            val textW = cardW - 52 * u()
+            var size = 18 * u()
+            var lines = wrapLines(popup ?: "", textW, size)
+            while (lines.size > 6 && size > 14 * u()) { size -= 1 * u(); lines = wrapLines(popup ?: "", textW, size) }
+            val btnH = 58 * u()
+            val cardH = 76 * u() + lines.size * size * 1.35f + 18 * u() + btnH + 26 * u()
+            val top = ((h - cardH) / 2).coerceIn(20 * u(), (h - cardH - 20 * u()).coerceAtLeast(20 * u()))
+            rr(c, 26 * u(), top, cardW, cardH, 26 * u(), Color.WHITE)
+            star(c, w / 2, top + 40 * u(), 20 * u(), Color.rgb(255, 193, 7))
+            val afterText = drawLines(c, lines, w / 2, top + 88 * u(), size, Color.rgb(90, 45, 120))
+            btn(c, "popok", w * 0.24f, afterText + 12 * u(), w * 0.52f, btnH, "OK 💗", Color.rgb(255, 105, 160))
         }
     }
 
@@ -1293,11 +1331,19 @@ class GameView(ctx: Context) : View(ctx) {
         val ev = events[pendingEvent]
         paint.color = Color.argb(150, 40, 15, 70)
         c.drawRect(0f, 0f, w, h, paint)
-        rr(c, 30 * u(), h * 0.30f, w - 60 * u(), 270 * u(), 26 * u(), Color.WHITE)
-        textFit(c, "✨ Petit événement ✨", w / 2, h * 0.30f + 42 * u(), w - 100 * u(), 20 * u(), Color.rgb(200, 60, 140))
-        wrap(c, ev.first, w / 2, h * 0.30f + 84 * u(), w - 110 * u(), 18 * u(), Color.rgb(90, 45, 120))
-        btn(c, "event0", 52 * u(), h * 0.30f + 140 * u(), w - 104 * u(), 52 * u(), ev.second, Color.rgb(255, 105, 160))
-        btn(c, "event1", 52 * u(), h * 0.30f + 202 * u(), w - 104 * u(), 52 * u(), ev.third, Color.rgb(126, 170, 255))
+        val cardW = w - 44 * u()
+        val textW = cardW - 52 * u()
+        var size = 18 * u()
+        var lines = wrapLines(ev.first, textW, size)
+        while (lines.size > 5 && size > 14 * u()) { size -= 1 * u(); lines = wrapLines(ev.first, textW, size) }
+        val btnH = 58 * u()
+        val cardH = 66 * u() + lines.size * size * 1.35f + 18 * u() + btnH * 2 + 14 * u() + 26 * u()
+        val top = ((h - cardH) / 2).coerceIn(20 * u(), (h - cardH - 20 * u()).coerceAtLeast(20 * u()))
+        rr(c, 22 * u(), top, cardW, cardH, 26 * u(), Color.WHITE)
+        textFit(c, "✨ Petit événement ✨", w / 2, top + 42 * u(), cardW - 40 * u(), 20 * u(), Color.rgb(200, 60, 140))
+        val afterText = drawLines(c, lines, w / 2, top + 80 * u(), size, Color.rgb(90, 45, 120))
+        btn(c, "event0", 44 * u(), afterText + 12 * u(), w - 88 * u(), btnH, ev.second, Color.rgb(255, 105, 160))
+        btn(c, "event1", 44 * u(), afterText + 12 * u() + btnH + 14 * u(), w - 88 * u(), btnH, ev.third, Color.rgb(126, 170, 255))
     }
 
     // ----- Actions -----
@@ -1501,11 +1547,15 @@ class GameView(ctx: Context) : View(ctx) {
             val x = event.getX(idx)
             val scaleY = if (height > 0) ((height - insetTop - insetBottom) / height.toFloat()).coerceIn(0.7f, 1f) else 1f
             val y = (event.getY(idx) - insetTop) / scaleY
-            val candidates = buttons.reversed()
-            for (b in candidates) {
-                if (b.r.contains(x, y)) {
-                    if (pendingEvent >= 0 && !b.id.startsWith("event")) continue
-                    if (popup != null && b.id != "popok") continue
+            val modal = popup != null || pendingEvent >= 0
+            // Cibles élargies dans les fenêtres : valider doit être facile au doigt.
+            val pad = if (modal) 16 * u() else 4 * u()
+            for (b in buttons.reversed()) {
+                if (popup != null && b.id != "popok") continue
+                if (popup == null && pendingEvent >= 0 && !b.id.startsWith("event")) continue
+                val hit = RectF(b.r.left - pad, b.r.top - pad, b.r.right + pad, b.r.bottom + pad)
+                if (hit.contains(x, y)) {
+                    pressedId = b.id; pressedAt = SystemClock.elapsedRealtime()
                     try { handle(b.id) } catch (e: Exception) { }
                     break
                 }
