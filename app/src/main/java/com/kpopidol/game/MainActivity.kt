@@ -235,7 +235,7 @@ class MusicEngine {
 object Sfx {
     @Volatile var soundEnabled = true
     fun blip(freqHz: Double, durMs: Int, vol: Float = 0.5f) {
-        if (!enabled) return
+        if (!soundEnabled) return
         Thread {
             try {
                 val sr = 44100
